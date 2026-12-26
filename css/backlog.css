@@ -1,0 +1,29 @@
+/* Quiero jugar: portadas grandes para elegir la siguiente. En la muesca, lo que dura */
+
+.wishes { grid-template-columns: repeat(auto-fill, minmax(min(180px, calc(50% - 8px)), 1fr)); gap: 28px 16px; }
+
+.wish {
+  display: flex;
+  flex-direction: column;
+
+  & .cover {
+    --score-size: 1.5rem;
+    /* «15 h»: el ancho del recorte sale del número de cifras */
+    --score-w: calc(var(--score-size) * (0.92 + 0.6 * var(--digits, 2)) + 13px);
+  }
+  & .latest { display: block; margin-top: 10px; }
+  /* Los botones quedan a la misma altura aunque un título ocupe tres líneas */
+  & .btn { width: 100%; margin-top: auto; }
+  & .card { margin-bottom: 12px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Al señalar un juego se enciende su acción; en reposo, tantos botones corales competirían entre sí */
+  .wish:hover .btn { background: var(--coral); color: var(--night); font-weight: 600; box-shadow: var(--glow-coral); &:hover { background: var(--coral-bright); } }
+}
+.wish .btn:focus-visible { background: var(--coral); color: var(--night); font-weight: 600; }
+
+@container shelf (width >= 560px) {
+  .wishes { grid-template-columns: repeat(auto-fill, minmax(222px, 1fr)); gap: 36px 28px; }
+  .wish .cover { --score-size: 1.875rem; --score-pad: 7px; }
+}

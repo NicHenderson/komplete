@@ -1,0 +1,669 @@
+/* Ficha del juego: portada y una baraja con una carta por partida ---------- */
+
+:root:has(.game[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+.game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+
+  &:focus { outline: none; }
+  &::backdrop { background: var(--night); transition: opacity 260ms ease; }
+  @starting-style { &::backdrop { opacity: 0; } }
+
+  &.is-closing {
+    pointer-events: none;
+    &::backdrop, & .game__light, & .game__bar, & .game__text, & .game__note, & .game__actions, & .game__stage { opacity: 0; transition: opacity 200ms ease; }
+  }
+}
+
+/* Se va a Jugando: la ficha entera se apaga y deja ver el menú, donde cae la portada */
+.game.is-leaving { opacity: 0; transition: opacity 220ms ease; &::backdrop { transition-duration: 220ms; } }
+
+/* La luz de la ficha es su portada, como la de cada tarjeta. El desenfoque ya viene hecho (light.js) */
+.game__light {
+  position: fixed;
+  top: -184px;
+  left: -184px;
+  opacity: 0;
+  scale: 4;
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+
+  &.is-lit { opacity: 1; }
+}
+
+/* Debajo de la ficha ya abierta no se ve nada: tampoco se pinta */
+:root.is-covered .app { visibility: hidden; }
+.game.is-busy .cover__art { animation-play-state: paused; }
+
+.game__body {
+  position: relative;
+  display: grid;
+  grid-template: auto auto auto minmax(440px, 1fr) auto / auto minmax(0, 1fr) auto;
+  grid-template-areas: "bar bar bar" "cover text text" "count count count" "deck deck deck" "actions actions actions";
+  gap: 14px 10px;
+  max-width: 560px;
+  min-height: 100%;
+  margin-inline: auto;
+  /* En tabletas la baraja no se estira hasta el fondo */
+  padding: 16px 16px max(18px + env(safe-area-inset-bottom), 100dvh - 862px);
+  /* El halo y la carta en la mano pueden pasarse del borde sin crear una barra */
+  overflow-y: clip;
+}
+.game__info, .game__stage { display: contents; }
+
+.game__bar { grid-area: bar; position: relative; display: flex; justify-content: space-between; }
+.game__bar, .deck {
+  transition: opacity 260ms ease;
+  @starting-style { opacity: 0; }
+}
+
+.game__cover {
+  grid-area: cover;
+  width: 92px;
+  margin: 0 8px 0 6px;
+  aspect-ratio: 3 / 4;
+  position: relative;
+  z-index: 3;
+  rotate: -4deg;
+
+  &::before { content: ""; position: absolute; z-index: -1; inset: -11.8% -15.7%; background: url("../img/shadow-cover.webp") 0 0 / 100% 100%; }
+  & .cover__art {
+    --r-cover: 14px;
+    animation: float 3.6s ease-in-out infinite alternate;
+  }
+  & .cover__title { padding: 12px 10px; font-size: 1rem; }
+}
+
+.game__text {
+  grid-area: text;
+  align-self: center;
+  position: relative;
+  transition: opacity 320ms ease 80ms, translate 420ms var(--ease-out) 80ms;
+
+  @starting-style { opacity: 0; translate: 0 12px; }
+}
+
+.game__title {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 400;
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  &[data-size="m"] { font-size: 1.75rem; }
+  &[data-size="s"] { font-size: 1.375rem; line-height: 1.1; }
+}
+
+.game__facts {
+  display: -webkit-box;
+  margin-top: 6px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--moon);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.game__actions {
+  grid-area: actions;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+
+  & .btn { flex: 1; }
+}
+.game .blank { grid-area: deck; }
+.game.is-lost {
+  & .game__info { display: none; }
+  & .game__stage { grid-column: 1 / -1; }
+}
+
+/* Tres acciones en una fila: «Tráiler» a secas, y sin iconos en los teléfonos más estrechos */
+@media (width < 900px) {
+  .game__actions { gap: 8px; & .btn { padding: 0 8px; } & span::first-letter { text-transform: uppercase; } & .btn > span { display: inline-block; } }
+}
+@media (width < 480px) { .game__verb { display: none; } }
+@media (width < 360px) { .game__actions .icon { display: none; } }
+
+.game__day, .game__note { display: none; }
+
+/* Sin carta: la única partida está en curso. Portada, día y qué hacer con ella, al centro */
+.game.is-solo {
+  & .game__day:empty { display: none; }
+  & .game__light { inset: 0; width: 100%; height: 100%; scale: 1; }
+  & .game__stage { display: none; }
+  & .game__body { display: flex; flex-direction: column; max-width: 760px; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  & .game__info { display: flex; flex-direction: column; align-items: center; margin-block: auto; padding: 0; text-align: center; }
+  & .game__cover {
+    /* Cede alto para que los botones queden siempre a la vista */
+    width: clamp(120px, (100dvh - 470px) * 0.75, 214px);
+    min-width: 0;
+    margin: 0 0 28px;
+    & .cover__art { --r-cover: 20px; }
+  }
+  & .game__day { display: block; font-family: var(--font-display); font-size: 3.75rem; line-height: 1; }
+  & .game__title { margin-top: 8px; font-size: 2.125rem; &[data-size="m"] { font-size: 1.75rem; } &[data-size="s"] { font-size: 1.5rem; } }
+  & .game__facts { max-width: 680px; min-height: 2.9em; margin: 12px auto 0; font-size: 0.9375rem; line-height: 1.45; text-wrap: balance; }
+  & .since { margin-block: 4px -6px; font-size: 1rem; & strong { font-weight: 600; } }
+  & .game__actions { display: grid; justify-items: center; gap: 8px; margin: 22px 0 0; }
+  & .game__verb { display: inline; }
+}
+/* La única partida se abandonó: lo mismo, con la luz apagada. Acercarse a «Volver a jugar» la enciende */
+.game__text .latest { width: fit-content; margin: 0 auto 14px; }
+.game:not(.is-off) .game__light.is-cold { opacity: 0; }
+.game.is-solo .game__cover img { transition: opacity 220ms ease, filter 420ms ease; }
+.game.is-off {
+  & .game__light:not(.is-cold) { opacity: 0; transition: opacity 260ms ease; }
+  & .game__cover { width: clamp(110px, (100dvh - 530px) * 0.75, 200px); }
+  & .game__cover img {
+    filter: saturate(0.15) brightness(0.72);
+    /* En la lista estaba señalada, a todo color: se apaga mientras viaja */
+    @starting-style { filter: none; }
+  }
+  & .game__note {
+    display: block;
+    max-width: 34ch;
+    margin-top: 10px;
+    padding: 6px 14px;
+    font-family: var(--font-voice);
+    font-size: 1.5rem;
+    line-height: 1.4;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    transition: opacity 320ms ease 80ms;
+    @starting-style { opacity: 0; }
+
+    &[data-size="m"] { max-width: 44ch; font-size: 1.1875rem; }
+    &[data-size="s"] { max-width: 60ch; font-size: 1.0625rem; line-height: 1.55; text-wrap: pretty; }
+    &.is-empty { min-height: 44px; font-family: var(--font-ui); font-size: 1rem; }
+    & .icon { display: inline-block; margin-left: 10px; vertical-align: -1px; }
+  }
+  &:has(.game__row .is-primary:is(:hover, :focus-visible, :active)) {
+    & .game__light:not(.is-cold).is-lit { opacity: 1; }
+    & .game__cover img { filter: none; }
+  }
+}
+.game__row {
+  display: flex;
+  gap: 8px;
+
+  .game & .btn { flex: none; padding: 0 18px; }
+  /* Sobre la luz de la portada, `slate-raised` apenas se distingue */
+  & .btn:not(.is-primary) { background: oklch(0.16 0.045 278 / 0.6); }
+  &.is-quiet .btn:not(.is-primary) { background: none; }
+  @media (hover: hover) and (pointer: fine) { & .btn:not(.is-primary):hover, &.is-quiet .btn:hover { background: oklch(0.16 0.045 278 / 0.85); } }
+}
+@media (width >= 900px) {
+  .game.is-solo {
+    /* La luz se apaga hacia los lados: donde va la barra de desplazamiento no se puede pintar */
+    & .game__light { mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.2) 8%, rgb(0 0 0 / 0.6) 21%, rgb(0 0 0 / 0.9) 36%, #000 50%, rgb(0 0 0 / 0.9) 64%, rgb(0 0 0 / 0.6) 79%, rgb(0 0 0 / 0.2) 92%, transparent); }
+    & .game__cover { width: clamp(150px, (100dvh - 460px) * 0.75, 292px); margin-bottom: 34px; }
+    & .game__day { font-size: 5rem; }
+    & .game__title { font-size: 3.25rem; &[data-size="m"] { font-size: 2.75rem; } &[data-size="s"] { font-size: 2.375rem; } }
+    & .game__facts { min-height: 1.45em; }
+    & .game__actions { margin-top: 26px; }
+  }
+  .game.is-off {
+    & .game__cover { width: clamp(150px, (100dvh - 540px) * 0.75, 292px); }
+    & .game__note:not(.is-empty) { margin-top: 14px; font-size: 1.75rem; &[data-size="m"] { font-size: 1.375rem; } &[data-size="s"] { font-size: 1.125rem; } }
+  }
+}
+
+/* Teléfono apaisado: no hay alto para apilarlo todo */
+@media (width >= 600px) and (height < 560px) {
+  .game.is-solo {
+    & .game__info { display: grid; grid-template: "cover text" auto "cover note" auto "cover actions" auto / auto minmax(0, 1fr); column-gap: 36px; justify-items: start; text-align: left; }
+    & .game__bar { position: absolute; top: 16px; left: 16px; }
+    & .game__cover { align-self: start; width: min(210px, (100dvh - 150px) * 0.75); margin: 58px 0 0; }
+    & .game__text { align-self: end; }
+    & .game__day { font-size: 3rem; }
+    & .game__text .latest { margin-inline: 0; }
+    & .game__title { font-size: 1.75rem; }
+    & .game__facts { min-height: 0; margin: 8px 0 0; }
+    & .game__note { grid-area: note; margin: 4px 0 0 -14px; font-size: 1.125rem; }
+    & .game__actions { display: flex; flex-wrap: wrap; align-self: start; margin-top: 16px; }
+  }
+}
+
+/* Baraja -------------------------------------------------------------------- */
+
+.counter {
+  grid-area: count;
+  min-height: 1.3em;
+  margin-bottom: -4px;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  white-space: nowrap;
+
+  & h2 { margin: 0; font: inherit; }
+}
+.counter__now { display: inline-block; }
+/* Dónde y cómo se pasa de partida */
+.counter__hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--haze);
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  & .icon { color: var(--coral); }
+}
+.counter__all { color: var(--haze); font-weight: 400; }
+
+.deck {
+  grid-area: deck;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  container: deck / inline-size;
+  touch-action: pan-y;
+
+  /* Arrastrar mueve la carta, no selecciona su texto */
+  &.is-swipeable { user-select: none; -webkit-user-select: none; & > [data-slot="0"] { cursor: grab; } }
+  &.is-grabbed, &.is-grabbed * { cursor: grabbing !important; }
+
+  /* La carta en la mano pasa por encima de todo, y no baja de golpe al soltarla */
+  z-index: 0;
+  transition: opacity 260ms ease, z-index 0s 240ms;
+  &.is-grabbed, &:has(.run__finger) { z-index: 5; transition: opacity 260ms ease; }
+}
+
+.run {
+  /* Ancho de la carta, y lo que queda libre a su derecha para el abanico */
+  --w: min(450px, 100cqi - 44px);
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  border-radius: 32px;
+  --card: var(--slate-raised);
+  transform-origin: 50% 100%;
+  will-change: translate, rotate;
+  /* Un rebote corto: la carta cae en su sitio */
+  transition: translate 440ms linear(0, 0.32 11%, 0.72 25%, 0.95 39%, 1.025 50%, 1.03 60%, 1.005 80%, 1),
+    rotate 440ms linear(0, 0.32 11%, 0.72 25%, 0.95 39%, 1.025 50%, 1.03 60%, 1.005 80%, 1),
+    scale 440ms var(--ease-out), opacity 160ms ease, visibility 160ms;
+
+  /* Sombra y halo son imágenes: girar una sombra de CSS obliga a desenfocarla de nuevo en cada fotograma.
+     El color de la carta va en su contenido para taparlas por dentro */
+  &::before, &::after { content: ""; position: absolute; z-index: -1; background: 0 0 / 100% 100% no-repeat; pointer-events: none; }
+  &::before { inset: -56px; background-image: url("../img/shadow-card.webp"); }
+  &::after { inset: -80px; background-image: url("../img/glow-berry.webp"); opacity: 0; transition: opacity 120ms ease; }
+  /* La sombra oscura solo hace falta entre las dos primeras; más atrás no se distingue de la noche */
+  &:is([data-slot="2"], [data-slot="3"], [data-slot="rest"])::before { display: none; }
+
+  &:focus { outline: none; }
+  &:focus-visible { outline: 2px solid var(--moon); outline-offset: 3px; }
+
+  &[data-slot="0"] { z-index: 5; }
+  &[data-slot="1"] { z-index: 3; translate: 13px 0; rotate: 1.1deg; scale: 0.985; }
+  &[data-slot="2"] { z-index: 2; translate: 26px 0; rotate: 2.2deg; scale: 0.97; }
+  &:is([data-slot="3"], [data-slot="rest"]) { z-index: 1; translate: 26px 0; rotate: 2.2deg; scale: 0.97; opacity: 0; visibility: hidden; }
+
+  /* Lo encendido es la partida terminada que estás leyendo */
+  &[data-slot="0"].is-finished { --card: var(--berry); &::before { opacity: 0; } &::after { opacity: 1; } }
+  &[data-slot="0"]:not(.is-finished) { --card: var(--slate-line); }
+
+  .deck.is-stacked > & {
+    --card: var(--slate-raised);
+    &::before, &::after { opacity: 0; transition: none; }
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+    transition: none;
+    & * { transition: none; }
+    & .run__body > * { opacity: 0; }
+  }
+  &.is-dragged { transition: none; }
+  .deck > &.is-under { z-index: 4; translate: 0 0; rotate: 0deg; scale: 0.97; opacity: 1; visibility: visible; --card: var(--slate-raised); }
+  &.is-ghost { background: var(--slate-raised); &::before, &::after { display: none; } animation: breathe 1.4s ease-in-out infinite alternate; }
+}
+
+.run__body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px;
+  border-radius: inherit;
+  background: var(--card);
+  transition: background-color 160ms ease;
+
+  /* De las cartas de atrás solo se lee la nota, o el estado si no tiene */
+  .run:not([data-slot="0"]) & > :not(.run__head), .run:not([data-slot="0"]) & .run__when { opacity: 0; }
+  /* Al deslizar ya se lee la carta que viene */
+  .run:is(.is-next, .is-under) & :is(*, .run__when, .run__score, .run__state) { opacity: 1 !important; }
+  /* Fundidos cortos: cada uno es una capa más que componer con la carta girada */
+  & > *, & .run__when, & .run__state { transition: opacity 120ms ease; }
+  & .btn { flex: none; align-self: flex-start; margin-top: 16px; }
+}
+.run__edit {
+  background: oklch(0.33 0.13 2);
+  @media (hover: hover) and (pointer: fine) { &:hover { background: oklch(0.28 0.12 2); } }
+}
+
+.run__hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+
+  &:focus-visible { outline-offset: -5px; }
+}
+
+/* El dedo que muestra el gesto. Va dentro de la carta, así viaja con ella */
+.run__finger {
+  position: absolute;
+  top: 58%;
+  right: 22%;
+  width: 44px;
+  aspect-ratio: 1;
+  border: 2px solid var(--moon);
+  border-radius: 50%;
+  background: oklch(1 0 0 / 0.28);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.run__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.run__when {
+  min-width: 0;
+  margin: 0;
+  padding-top: 2px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+
+  & h3 { margin: 0; font: inherit; }
+}
+.run__score {
+  color: var(--amber);
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  line-height: 0.95;
+  transform-origin: 100% 0;
+  transition: scale 440ms var(--ease-out), opacity 120ms ease;
+  /* Su luz es un degradado y no text-shadow, por lo mismo que la sombra de la carta */
+  background: radial-gradient(closest-side, oklch(0.82 0.15 72 / 0.22), oklch(0.82 0.15 72 / 0.07) 60%, transparent) center / 100% 100% no-repeat;
+  margin: -26px -30px;
+  padding: 26px 30px;
+}
+
+/* Qué partida es cada carta de atrás. Se borra al llegar al frente */
+.run__tag {
+  position: absolute;
+  top: 44px;
+  right: 4px;
+  color: var(--haze);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+
+  & .run__number span { display: none; }
+  /* En el borde que asoma no cabe a lo ancho: se lee de lado, como el lomo de un libro */
+  & .latest { padding: 7px 1px; font-size: 0.6875rem; line-height: 1.1; writing-mode: vertical-rl; }
+  .run:is([data-slot="0"], [data-slot="rest"], .is-next, .is-under) > & { opacity: 0; }
+}
+/* La partida más reciente lo dice siempre, esté delante o detrás */
+.latest {
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: var(--r-notch);
+  background: var(--moon);
+  color: var(--night);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.run__when .latest { margin-bottom: 8px; }
+.run__state { padding-top: 2px; font-weight: 600; white-space: nowrap; }
+
+.dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; text-align: center; }
+.dial { --c: var(--score-story); }
+.dial--gameplay { --c: var(--score-gameplay); }
+.dial--graphics { --c: var(--score-graphics); }
+.dial__ring {
+  position: relative;
+  display: block;
+  width: min(var(--ring, 82px), 100%);
+  margin-inline: auto;
+
+  & svg { display: block; width: 100%; rotate: -90deg; }
+  & circle { fill: none; stroke-width: 12; }
+  & strong {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1;
+  }
+}
+.dial__track { stroke: oklch(0.29 0.11 2); }
+/* El anillo se llena cuando la carta llega al frente */
+.dial__value {
+  stroke: var(--c);
+  stroke-dashoffset: var(--all);
+  transition: stroke-dashoffset 200ms ease;
+
+  .run[data-slot="0"] & { stroke-dashoffset: var(--rest); transition: stroke-dashoffset 640ms var(--ease-out) 100ms; }
+}
+.dial__label { display: block; margin-top: 8px; font-weight: 600; line-height: 1.3; }
+.dial__weight { display: block; color: var(--berry-haze); font-size: 0.875rem; }
+
+/* La reseña no tiene límite: se lee dentro de la carta */
+.run__review {
+  flex: 1;
+  min-height: 0;
+  margin: 18px -8px 0;
+  padding: 0 8px 4px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: oklch(1 0 0 / 0.25) transparent;
+  border-radius: 6px;
+
+  & p { font-family: var(--font-voice); font-size: 1rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+  & p.is-empty { color: var(--berry-haze); font-family: var(--font-ui); font-size: 0.9375rem; }
+}
+
+/* Partida abandonada: lo que duró en grande, y al pie el motivo. El fondo es la luz del juego, apagada */
+.run.is-abandoned {
+  --card: var(--slate-raised);
+
+  & .run__body { position: relative; isolation: isolate; container-type: inline-size; }
+  & .run__review { display: flex; flex-direction: column; }
+  & .run__review p { margin-top: auto; font-size: 1.25rem; line-height: 1.45; }
+  & .run__review p.is-long { font-size: 1.0625rem; line-height: 1.55; }
+  & .run__review p.is-empty { color: var(--moon); font-size: 1rem; }
+  &[data-slot="0"] { --card: var(--slate-raised); }
+}
+.run__light { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; pointer-events: none; }
+.run__lasted {
+  margin: 14px 0 0 -3px;
+  font-family: var(--font-display);
+  /* Cabe siempre en una línea: el tamaño sale del número de cifras */
+  font-size: min(8rem, 100cqi / (0.62 * var(--digits) + 1));
+  line-height: 0.92;
+  white-space: nowrap;
+
+  & span { font-size: 0.4em; }
+}
+
+/* Escritorio ---------------------------------------------------------------- */
+
+@media (width >= 900px) {
+  /* Se sale pulsando fuera o con Escape */
+  .game__bar { display: none; }
+
+  .game__body {
+    grid-template: minmax(460px, 1fr) / minmax(260px, min(400px, 28vw)) minmax(0, 1fr);
+    grid-template-areas: "info stage";
+    gap: 28px clamp(40px, 5vw, 72px);
+    max-width: 1440px;
+    min-height: 100%;
+    padding: 36px 48px 40px;
+  }
+
+  .game__info {
+    grid-area: info;
+    display: flex;
+    flex-direction: column;
+    align-self: center;
+    align-items: flex-start;
+    padding-left: clamp(0px, 3vw, 48px);
+  }
+
+  .game__cover {
+    /* Cabe entera también en portátiles bajos */
+    width: min(318px, 100%, (100dvh - 420px) * 0.75);
+    min-width: 170px;
+    margin: 0 0 32px 10px;
+
+    & .cover__art { --r-cover: 20px; }
+  }
+  .game__text { align-self: stretch; }
+  .game__title {
+    font-size: 4.75rem;
+    &[data-size="m"] { font-size: 3rem; }
+    &[data-size="s"] { font-size: 2.125rem; }
+  }
+  .game__facts { max-width: 44ch; margin-top: 12px; font-size: 0.9375rem; line-height: 1.5; }
+  /* Las tres caben en una fila asomándose al hueco entre columnas */
+  .game__actions { flex-wrap: wrap; gap: 8px; margin: 24px -36px 0 0; .game & .btn { flex: none; padding: 0 15px; } }
+
+  .game__stage { grid-area: stage; display: flex; flex-direction: column; gap: 14px; min-width: 0; align-self: center; height: 100%; max-height: 720px; }
+  .deck { flex: 1; min-height: 0; max-height: 650px; }
+
+  .run {
+    /* El abanico usa lo que sobra a la derecha de la carta, sin pasarse nunca del borde */
+    --w: min(450px, 100cqi - 90px);
+    --fan: clamp(0px, 100cqi - var(--w) - 70px, 330px);
+
+    &[data-slot="1"] { translate: calc(var(--fan) * 0.52 + 4px) 4px; rotate: 5deg; scale: 0.94; }
+    &[data-slot="2"] { translate: calc(var(--fan) * 0.95 + 4px) 22px; rotate: 9deg; scale: 0.88; }
+    &:is([data-slot="3"], [data-slot="rest"]) { translate: calc(var(--fan) + 4px) 34px; rotate: 11.5deg; scale: 0.86; }
+    &[data-slot="3"] { opacity: 1; visibility: visible; --card: var(--slate); }
+    &[data-slot="3"] :is(.run__score, .run__state) { opacity: 0; }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:has(> .run__hit:hover) { --card: var(--slate-line); }
+      &:has(> .run__hit:hover) .run__score { scale: 0.86; }
+    }
+  }
+  .run__body { padding: 30px 32px 32px; & .btn { margin-top: 22px; } }
+  .run__when { padding-top: 6px; font-size: 1.0625rem; }
+  .counter { flex: none; margin: 0; font-size: 1.375rem; }
+  .run__score { font-size: 5.25rem; }
+  .run__tag { font-size: 0.75rem; right: 9px; }
+  .run:not([data-slot="0"]) .run__score { scale: 0.78; }
+  .dials { margin-top: 26px; }
+  .dial__ring { --ring: 104px; & strong { font-size: 1.6875rem; } }
+  .run__review { margin-top: 26px; & p { font-size: 1.0625rem; line-height: 1.6; } }
+  .run.is-abandoned .run__review p:not(.is-empty, .is-long) { font-size: 1.75rem; }
+  .run__lasted { margin-top: 20px; font-size: min(13rem, 100cqi / (0.62 * var(--digits) + 1)); }
+}
+
+/* Si no sobra alto, el abanico se abre sin bajar: no debe hacer aparecer una barra */
+@media (width >= 900px) and (height < 960px) {
+  .run[data-slot="1"] { translate: calc(var(--fan) * 0.52 + 4px) 2px; }
+  .run[data-slot="2"] { translate: calc(var(--fan) * 0.95 + 4px) 4px; }
+  .run:is([data-slot="3"], [data-slot="rest"]) { translate: calc(var(--fan) + 4px) 0; }
+}
+
+/* Sin sitio para el abanico, las notas de atrás quedarían cortadas */
+@container deck (width < 790px) {
+  .run:not([data-slot="0"]) :is(.run__score, .run__state) { opacity: 0; }
+}
+
+@container deck (width >= 790px) {
+  .run:is([data-slot="1"], [data-slot="2"]) > .run__tag { top: 112px; right: 36px; font-size: 0.875rem; & .run__number span { display: inline; } & .latest { padding: 4px 10px; font-size: 0.8125rem; line-height: 1.3; writing-mode: horizontal-tb; } }
+}
+
+/* Portátiles bajos: la reseña necesita ese espacio más que los anillos */
+@media (width >= 900px) and (height < 820px) {
+  .run__body { padding: 24px 28px 26px; }
+  .run__score { font-size: 4.25rem; }
+  .dials { margin-top: 16px; }
+  .dial__ring { --ring: 84px; & strong { font-size: 1.375rem; } }
+  .run__review { margin-top: 18px; }
+  .game__title { font-size: 3.75rem; }
+  .game__cover { margin-bottom: 24px; }
+}
+
+/* Cartas estrechas: la nota cede sitio al número y las fechas de la partida */
+@container deck (width < 440px) {
+  .run__score { font-size: 3.25rem; }
+}
+@container deck (width < 320px) {
+  .run__body { padding: 16px; }
+  .run__when { font-size: 0.875rem; & .latest { padding: 3px 7px; font-size: 0.6875rem; } }
+  .run__score { font-size: 2.5rem; }
+  .dials { gap: 4px; }
+  .dial__ring { --ring: 66px; & strong { font-size: 1.1875rem; } }
+  .dial__label { font-size: 0.8125rem; }
+}
+
+/* Columnas estrechas: el título baja antes que partir una palabra */
+@media (width < 380px) {
+  .counter { gap: 10px; }
+  .counter__hint { gap: 4px; font-size: 0.8125rem; }
+  .game__title { font-size: 1.75rem; &[data-size="m"] { font-size: 1.375rem; } }
+}
+@media (900px <= width < 1100px) {
+  .game__title { font-size: 3rem; &[data-size="m"] { font-size: 2.25rem; } }
+}
+
+/* Una sola partida: sin abanico, portada y carta se centran juntas */
+@media (width >= 900px) {
+  .game.has-one .game__body {
+    grid-template: minmax(460px, 1fr) / 1fr minmax(260px, min(400px, 32vw)) minmax(0, 450px) 1fr;
+    grid-template-areas: ". info stage .";
+    column-gap: clamp(20px, 4vw, 56px);
+  }
+  .game.has-one .run { --w: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game__cover .cover__art, .run.is-ghost { animation: none; }
+  .game__text { transition: opacity 200ms ease; @starting-style { translate: none; } }
+  .run { transition: opacity 200ms ease, visibility 200ms; }
+  .deck.is-stacked > .run { translate: none; scale: 1; }
+  .dial__value, .run[data-slot="0"] .dial__value { transition: none; }
+}

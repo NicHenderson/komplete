@@ -1,0 +1,1 @@
+- En el modal de evaluar y reseñar ctrl + enter debería darle al botón de Guardar.

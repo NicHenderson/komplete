@@ -1,0 +1,333 @@
+/* Agregar juego: la baraja como selector ------------------------------------ */
+
+:root:has(.add[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+.add {
+  /* La carta cede alto para que el texto y los botones queden siempre a la vista */
+  --w: clamp(132px, min(300px, 100vw - 170px, (100dvh - 460px) * 0.75), 300px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--night);
+  color: inherit;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  transition: opacity 220ms ease;
+
+  &:focus { outline: none; }
+  @starting-style { opacity: 0; }
+  &::backdrop { background: none; }
+  &.is-closing { opacity: 0; pointer-events: none; }
+
+  /* Encima del enlace de abajo; en grande, en la esquina */
+  & .toasts { inset: auto 16px calc(76px + env(safe-area-inset-bottom)); @media (width >= 900px) { inset: auto auto 28px 32px; justify-items: start; } }
+}
+
+.add__light {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 560ms ease;
+
+  &.is-lit { opacity: 1; }
+}
+
+.add__head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 0;
+
+  /* Va por encima del buscador: solo se pulsa su botón */
+  pointer-events: none;
+
+  & .btn { background: oklch(0.16 0.045 278 / 0.6); pointer-events: auto; }
+}
+.add > .sr-only { top: 0; }
+.add__where {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  font-weight: 600;
+
+  & .icon { color: var(--coral-bright); }
+}
+.add__total { padding: 3px 10px; border-radius: 999px; background: var(--moon); color: var(--night); font-size: 0.8125rem; font-weight: 700; }
+
+.add__deck {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 78px 16px max(18px, env(safe-area-inset-bottom));
+}
+
+.add__search {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 540px;
+  transition: opacity 200ms ease, translate 420ms var(--ease-out);
+
+  & > .icon { position: absolute; top: 19px; left: 20px; color: var(--haze); pointer-events: none; }
+  & input {
+    width: 100%;
+    height: 58px;
+    padding: 0 18px 0 52px;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    background: oklch(0.16 0.045 278 / 0.72);
+    color: var(--moon);
+    caret-color: var(--coral);
+    font-size: 1.125rem;
+    font-weight: 500;
+    transition: border-color 180ms ease, background-color 180ms ease;
+
+    &::placeholder { color: var(--haze); opacity: 1; font-weight: 400; }
+    &:focus { outline: none; border-color: var(--coral); }
+  }
+}
+
+/* Las cartas se mueven solo con `transform` (reel.js). Sin sombras de CSS ni filtros: van en imágenes y velos */
+.reel {
+  position: relative;
+  width: 100%;
+  height: calc(var(--w) * 4 / 3);
+  margin-top: 34px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+
+  .add[data-state="results"] & { cursor: grab; }
+  &.is-grabbed { cursor: grabbing !important; }
+}
+.reel__card {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: inherit;
+  cursor: inherit;
+  transform-origin: 50% 92%;
+  will-change: transform, opacity;
+  -webkit-user-drag: none;
+
+  &::before { content: ""; position: absolute; inset: -11.8% -15.7%; z-index: -1; background: url("../img/shadow-cover.webp") 0 0 / 100% 100%; }
+  /* Al escribir y luego arrastrar, el navegador lo tomaría por foco de teclado */
+  &:focus { outline: none; }
+  :root[data-input="keyboard"] &:focus-visible { outline: 3px solid var(--moon); outline-offset: 4px; }
+}
+.reel__face {
+  position: absolute;
+  inset: 0;
+
+  & .cover__art { --r-cover: 24px; }
+  & img { pointer-events: none; }
+  & .cover__title { padding: 22px 20px; color: var(--moon); font-size: 1.625rem; }
+}
+.reel__chip { position: absolute; bottom: 14px; left: 14px; }
+.reel__dim, .reel__back { position: absolute; inset: 0; border-radius: 24px; pointer-events: none; }
+.reel__dim { background: var(--night); opacity: 0; }
+/* El dorso lleva la marca de la app */
+.reel__back {
+  background: var(--slate-raised);
+  box-shadow: inset 0 0 0 2px var(--slate-line);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 34%;
+    aspect-ratio: 1;
+    background: var(--slate-line);
+    mask: url("../icon.svg") center / contain no-repeat;
+  }
+}
+
+.add__below { display: grid; width: 100%; max-width: 820px; margin-top: 28px; text-align: center; & > * { grid-area: 1 / 1; } }
+/* Tiene capa propia: sin esto taparía «Reintentar», que comparte sitio */
+.add__words { will-change: transform, opacity; pointer-events: none; }
+.add__title {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  &[data-size="m"] { font-size: 1.75rem; }
+  &[data-size="s"] { font-size: 1.5rem; line-height: 1.12; }
+}
+.add__facts { margin-top: 8px; line-height: 1.45; text-wrap: balance; }
+.add__note { min-height: 1.5em; margin-top: 8px; font-weight: 600; }
+
+.add__blank {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 18px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 90ms ease, visibility 90ms;
+
+  .add:is([data-state="blank"], [data-state="none"], [data-state="error"], .is-slow) & { opacity: 1; visibility: visible; transition: opacity 260ms ease, visibility 0s; }
+}
+.add__hint { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; .add[data-state="error"] & { font-family: inherit; font-size: 1rem; line-height: 1.5; } }
+
+.add__foot {
+  display: grid;
+  justify-items: center;
+  align-self: end;
+  gap: 6px;
+  margin-top: 14px;
+  transition: opacity 200ms ease;
+
+  & .link { min-height: 44px; }
+}
+.add__pick {
+  height: 54px;
+  padding: 0 30px;
+  border-radius: 18px;
+  font-size: 1.0625rem;
+  transition: scale 140ms var(--ease-out), opacity 240ms ease, translate 420ms var(--ease-out), background-color 140ms ease, box-shadow 200ms ease;
+
+  .add:not([data-state="results"]) & { opacity: 0; translate: 0 10px; pointer-events: none; }
+  &[aria-disabled="true"], &[aria-disabled="true"]:is(:hover, :active) { background: var(--slate-line); color: var(--haze); box-shadow: none; scale: none; cursor: default; }
+}
+
+/* Al elegir, la carta se aparta y aparece lo que falta */
+.add.is-picked { & .add__search, & .add__foot { opacity: 0; } & .add__search { translate: 0 -14px; } }
+
+.add__step {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  min-height: 100%;
+  padding: 78px 16px max(18px, env(safe-area-inset-bottom));
+  opacity: 0;
+  visibility: hidden;
+  /* La carta, que está debajo, se ve a través del hueco */
+  pointer-events: none;
+  transition: opacity 200ms ease, visibility 200ms;
+
+  .is-picked > & { opacity: 1; visibility: visible; transition: opacity 280ms ease 120ms, visibility 0s; }
+}
+.add__pair {
+  display: grid;
+  grid-template: "slot name" auto "form form" 1fr / 108px minmax(0, 1fr);
+  gap: 24px 22px;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
+.add__slot { grid-area: slot; aspect-ratio: 3 / 4; }
+.add__name { grid-area: name; & .add__title { font-size: 1.625rem; &[data-size="s"] { font-size: 1.375rem; } } & .add__facts { font-size: 0.875rem; text-wrap: pretty; } }
+.add__form {
+  grid-area: form;
+  align-self: start;
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border-radius: var(--r-panel);
+  background: oklch(0.235 0.05 278 / 0.94);
+  pointer-events: auto;
+
+  & .day { background: var(--slate-raised); height: 52px; @media (hover: hover) and (pointer: fine) { &:hover { background: var(--slate-line); } } }
+  /* Solo el que está siempre a la vista: el panel ya le da su margen */
+  & > .calendar { padding: 0; }
+  & .calendar__grid { grid-template-rows: 26px repeat(6, 40px); &.is-months { grid-template-rows: repeat(4, 66.5px); } }
+}
+.add__days { display: grid; gap: 16px; }
+.add__took:empty, .add__problem:empty { display: none; }
+.add__problem { color: var(--coral-bright); font-weight: 600; }
+.add__count { display: flex; align-items: baseline; gap: 12px; & .path__day { font-size: 2.5rem; } }
+.add__actions { display: grid; gap: 8px; & .btn { height: 52px; } }
+.add__back { min-height: 44px; justify-self: center; }
+.add__input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 2px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--slate-raised);
+  color: var(--moon);
+  caret-color: var(--coral);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: border-color 140ms ease;
+
+  &::placeholder { color: var(--haze); opacity: 1; font-weight: 400; }
+  &:focus { outline: none; border-color: var(--coral); }
+}
+
+@media (width >= 900px) {
+  .add__head { padding: 24px 32px 0; }
+  .add__where { font-size: 1.0625rem; }
+  .add__deck { padding: 34px 32px 34px; }
+  .reel { margin-top: 44px; }
+  .add__below { margin-top: 40px; }
+  .add__foot { align-self: start; margin-top: 26px; }
+  .add__title { font-size: 2.75rem; &[data-size="m"] { font-size: 2.5rem; } &[data-size="s"] { font-size: 2rem; } }
+  .add__hint { font-size: 2.25rem; }
+  .add__facts { font-size: 1rem; }
+  /* La luz se apaga hacia los lados: donde iría la barra de desplazamiento no se puede pintar */
+  .add__light { mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.2) 8%, rgb(0 0 0 / 0.6) 21%, rgb(0 0 0 / 0.9) 36%, #000 50%, rgb(0 0 0 / 0.9) 64%, rgb(0 0 0 / 0.6) 79%, rgb(0 0 0 / 0.2) 92%, transparent); }
+
+}
+
+/* Con ancho suficiente, la carta a un lado y las preguntas al otro */
+@media (width >= 700px) {
+  .add__step { align-items: center; padding: 90px 32px 40px; }
+  .add__pair {
+    grid-template: "slot name" auto "slot form" auto / min(330px, (100dvh - 220px) * 0.75) minmax(0, 480px);
+    gap: 24px 64px;
+    justify-content: center;
+    max-width: none;
+    &:has(.is-start) { grid-template-columns: min(330px, (100dvh - 220px) * 0.75) minmax(0, 420px); }
+  }
+  .add__name { align-self: end; & .add__title { font-size: 2.75rem; &[data-size="s"] { font-size: 2.125rem; } } & .add__facts { font-size: 1rem; } }
+  .add__form { padding: 26px; }
+  .add__days { grid-template-columns: 1fr 1fr; }
+  .add__actions { display: flex; flex-wrap: wrap; align-items: center; & .btn { height: 46px; } }
+  .add__back { margin-left: auto; }
+}
+
+/* Ventanas bajas y teléfono apaisado */
+@media (height < 620px) {
+  .add__deck { padding-top: 14px; }
+  .add__search { max-width: min(540px, 100% - 240px); & input { height: 48px; } & > .icon { top: 14px; } }
+  .reel { margin-top: 16px; }
+  .add__below { margin-top: 14px; }
+  .add__title, .add__title:is([data-size="m"], [data-size="s"]), .add__hint { font-size: 1.375rem; }
+  .add__foot { @media (width >= 600px) { grid-auto-flow: column; align-items: center; gap: 22px; } }
+  .add__step { padding-top: 70px; }
+  .add__where > span:not(.add__total) { @media (600px <= width < 1100px) { display: none; } }
+  .add__pick { height: 46px; }
+}
+@media (height < 620px) and (width < 600px) { .add__deck { padding-top: 70px; } .add__search { max-width: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .add__search, .add__pick { transition: opacity 200ms ease; translate: none !important; }
+}

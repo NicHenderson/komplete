@@ -1,0 +1,590 @@
+/* Controles --------------------------------------------------------------- */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.search {
+  flex: 1 1 0;
+  min-width: 130px;
+  position: relative;
+  color: var(--haze);
+
+  & .icon { position: absolute; top: 14px; left: 15px; pointer-events: none; }
+
+  & input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px 0 44px;
+    border: 1px solid transparent;
+    border-radius: var(--r-control);
+    background: var(--slate);
+    color: var(--moon);
+    /* 16px evita el zoom automático de iOS al enfocar */
+    font-size: 1rem;
+    caret-color: var(--coral);
+    text-overflow: ellipsis;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 200ms ease;
+
+    &::placeholder { color: var(--haze); opacity: 1; }
+    &::-webkit-search-cancel-button { display: none; }
+    &:focus { outline: none; border-color: var(--coral); background: var(--slate-raised); box-shadow: 0 6px 28px oklch(0.71 0.185 12 / 0.28); }
+    &:not(:placeholder-shown) { padding-right: 46px; }
+  }
+
+  & button {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-control);
+    background: none;
+    color: var(--haze);
+
+    & .icon { position: static; }
+  }
+}
+
+.filters-toggle {
+  anchor-name: --filters;
+
+  & .filters-toggle__count {
+    min-width: 22px;
+    padding: 4px 6px;
+    border-radius: 999px;
+    background: var(--coral);
+    color: var(--night);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+  }
+}
+
+.dropdown-wrap {
+  order: 2;
+  align-self: start;
+  margin-left: auto;
+}
+
+.dropdown {
+  height: 42px;
+  gap: 10px;
+  padding: 0 12px 0 14px;
+  anchor-name: --dropdown;
+
+  & > .icon { color: var(--haze); transition: rotate 180ms var(--ease-out); }
+  :has(> .popover:popover-open) > & {
+    background: var(--slate-line);
+    & > .icon { rotate: 180deg; }
+  }
+}
+
+.dropdown__face {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  & .icon { color: var(--coral-bright); }
+}
+
+.dropdown__title {
+  padding: 22px 22px 6px;
+  font-weight: 600;
+
+  @media (width >= 900px) { display: none; }
+}
+
+.status {
+  order: 1;
+  /* Base casi completa: siempre baja a su propia línea junto al orden */
+  flex: 1 1 calc(100% - 230px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  color: var(--haze);
+}
+
+.status__active { display: contents; }
+
+.active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 9px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--slate-raised);
+  color: var(--moon);
+  font-size: 0.8125rem;
+  transition: scale 140ms var(--ease-out);
+
+  &:active { scale: 0.97; }
+}
+
+/* Popover: hoja desde abajo en móvil, panel junto al botón en escritorio --- */
+
+.popover {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 82dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+  background: var(--slate-raised);
+  color: var(--moon);
+  box-shadow: var(--float);
+  overflow: hidden;
+  translate: 0 100%;
+  transition: translate 240ms var(--ease-sheet), opacity 140ms var(--ease-out), scale 140ms var(--ease-out),
+    display 240ms allow-discrete, overlay 240ms allow-discrete;
+
+  &::backdrop {
+    background: oklch(0.12 0.04 278 / 0);
+    transition: background-color 240ms ease, display 240ms allow-discrete, overlay 240ms allow-discrete;
+  }
+
+  &:popover-open {
+    translate: 0 0;
+    transition-duration: 320ms, 180ms, 180ms, 320ms, 320ms;
+
+    &::backdrop { background: oklch(0.12 0.04 278 / 0.65); }
+
+    @starting-style {
+      translate: 0 100%;
+      &::backdrop { background: oklch(0.12 0.04 278 / 0); }
+    }
+  }
+}
+
+.popover--filters:popover-open { display: flex; flex-direction: column; }
+.popover--menu, .popover--dropdown { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Con la hoja abierta, tocar fuera solo la cierra: no activa lo que está detrás */
+@media (width < 900px) {
+  :root:has(.popover:popover-open) {
+    overflow: hidden;
+    & body { pointer-events: none; }
+    & .popover:popover-open { pointer-events: auto; }
+  }
+}
+
+@media (width >= 900px) {
+  .popover {
+    inset: auto;
+    width: 392px;
+    max-height: min(620px, calc(100dvh - 180px));
+    border-radius: var(--r-panel);
+    translate: none;
+    opacity: 0;
+    scale: 0.96;
+    transform-origin: top right;
+    transition-duration: 140ms;
+
+    &::backdrop, &:popover-open::backdrop { background: none; }
+
+    &:popover-open {
+      translate: none;
+      opacity: 1;
+      scale: 1;
+      transition-duration: 180ms;
+
+      @starting-style { translate: none; opacity: 0; scale: 0.96; }
+    }
+  }
+
+  .popover--dropdown {
+    position-anchor: --dropdown;
+    width: max-content;
+    min-width: max(248px, anchor-size(width));
+    padding: 0;
+  }
+
+  .popover--filters { position-anchor: --filters; }
+  .popover--filters, .popover--dropdown {
+    top: calc(anchor(bottom) + 10px);
+    right: anchor(right);
+
+    @supports not (anchor-name: --a) { top: 160px; right: var(--gutter); }
+  }
+}
+
+.filters {
+  display: grid;
+  gap: 24px;
+  padding: 24px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  & legend {
+    margin-bottom: 10px;
+    padding: 0;
+    font-weight: 600;
+  }
+}
+
+.filters__foot {
+  display: flex;
+  gap: 8px;
+  padding: 14px 20px calc(18px + env(safe-area-inset-bottom));
+
+  & .btn { flex: 1; }
+  & .btn:not(.is-primary) { background: var(--slate-line); }
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+
+  & input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+
+  & span {
+    display: block;
+    padding: 9px 14px;
+    border-radius: 999px;
+    background: var(--slate);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    transition: background-color 140ms ease, color 140ms ease, scale 140ms var(--ease-out);
+  }
+
+  &:active span { scale: 0.96; }
+  & input:checked + span { background: var(--coral); color: var(--night); font-weight: 500; }
+  & input:focus-visible + span { outline: 2px solid var(--moon); outline-offset: 2px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    & input:not(:checked):hover + span { background: var(--slate-line); }
+  }
+}
+
+/* Grilla ------------------------------------------------------------------ */
+
+.shelf { container: shelf / inline-size; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, calc(50% - 8px)), 1fr));
+  gap: 24px 16px;
+}
+
+.grid { isolation: isolate; }
+
+/* La tarjeta señalada baja de capa para que su luz pase por detrás de las vecinas.
+   Al salir espera a que la luz se apague antes de volver. */
+.grid > li { position: relative; transition: z-index 0s 260ms; }
+.grid > .grid__lead { z-index: -1; }
+
+.card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-cover);
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: scale 220ms var(--ease-out);
+
+  &:focus-visible { outline-offset: 5px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .grid > li:hover { z-index: -1; transition-delay: 0s; }
+  .card:not(.lead):hover .cover::before { opacity: 0.7; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card:hover { scale: 1.05; }
+    .card.lead:hover { scale: 1.015; }
+  }
+}
+
+.card:active { scale: 0.97; transition-duration: 140ms; }
+.card.lead:active { scale: 0.985; }
+
+.cover {
+  /* Medidas de las muescas. Salen del número de cifras para que el recorte sea exacto sin medir en JS */
+  --score-size: 1.375rem;
+  --score-pad: 6px;
+  --score-w: calc(var(--score-size) * (0.6 * var(--score-chars, 4) - 0.3) + 13px);
+  --score-h: calc(var(--score-size) + var(--score-pad));
+  --times-w: calc(1.125rem * 0.62 * var(--times-chars, 2) + 13px);
+  --times-h: calc(1.125rem + 8px);
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  isolation: isolate;
+
+  /* La luz de cada juego es su propia portada desenfocada */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 6% 2% -4%;
+    z-index: -1;
+    border-radius: var(--r-cover);
+    background: var(--art, none) center / cover;
+    filter: blur(20px) saturate(1.3);
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+}
+
+.cover__art {
+  --r: var(--r-notch);
+  --R: var(--r-cover);
+  --top-right: hline to calc(100% - var(--R)), arc to 100% var(--R) of var(--R) cw;
+  --bottom-left: hline to var(--R), arc to 0 calc(100% - var(--R)) of var(--R) cw;
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: var(--r-cover);
+  background: var(--slate-raised);
+  overflow: hidden;
+
+  .has-times > & {
+    --top-right:
+      hline to calc(100% - var(--times-w) - var(--r)),
+      arc to calc(100% - var(--times-w)) var(--r) of var(--r) cw,
+      vline to calc(var(--times-h) - var(--r)),
+      arc to calc(100% - var(--times-w) + var(--r)) var(--times-h) of var(--r) ccw,
+      hline to calc(100% - var(--r)),
+      arc to 100% calc(var(--times-h) + var(--r)) of var(--r) cw;
+  }
+  .has-score > & {
+    --bottom-left:
+      hline to calc(var(--score-w) + var(--r)),
+      arc to var(--score-w) calc(100% - var(--r)) of var(--r) cw,
+      vline to calc(100% - var(--score-h) + var(--r)),
+      arc to calc(var(--score-w) - var(--r)) calc(100% - var(--score-h)) of var(--r) ccw,
+      hline to var(--r),
+      arc to 0 calc(100% - var(--score-h) - var(--r)) of var(--r) cw;
+  }
+  :is(.has-times, .has-score) > & {
+    clip-path: shape(from var(--R) 0,
+      var(--top-right),
+      vline to calc(100% - var(--R)), arc to calc(100% - var(--R)) 100% of var(--R) cw,
+      var(--bottom-left),
+      vline to var(--R), arc to var(--R) 0 of var(--R) cw, close);
+  }
+
+  & img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 220ms ease;
+
+    &.is-loading { opacity: 0; }
+  }
+}
+
+.cover__title {
+  display: block;
+  padding: 18px 16px;
+  color: var(--haze);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* La muesca: la portada se recorta de verdad y el dato ocupa el hueco */
+.notch {
+  position: absolute;
+  font-family: var(--font-display);
+  line-height: 1;
+
+  @supports not (clip-path: shape(from 0 0, hline to 1px, close)) {
+    padding: 6px 8px;
+    border-radius: var(--r-notch);
+    background: var(--night);
+  }
+}
+
+.notch--score {
+  bottom: 0;
+  left: 0;
+  color: var(--amber);
+  font-size: var(--score-size);
+
+  /* Aparta la luz de detrás de la nota: con portadas claras se perdería el contraste */
+  .card:not(.lead) &::before {
+    content: "";
+    position: absolute;
+    inset: -4px -10px -10px -14px;
+    z-index: -1;
+    background: var(--night);
+    filter: blur(7px);
+    opacity: 0.85;
+  }
+}
+
+.notch--times {
+  top: -2px;
+  right: 1px;
+  font-size: 1.125rem;
+}
+
+.card__title {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.card__date {
+  display: block;
+  margin-top: 3px;
+  color: var(--haze);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* El texto va por delante de la luz de la portada */
+.card__title, .card__date { position: relative; }
+
+/* Panel destacado: el primero de la lista ---------------------------------- */
+
+.grid__lead { grid-column: 1 / -1; }
+
+.lead {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  padding: 14px;
+  border-radius: var(--r-panel);
+  background: var(--berry);
+
+  /* El halo del panel respira a la par de la portada, que flota */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--glow-berry);
+    animation: glow 3.6s ease-in-out infinite alternate;
+  }
+
+  & .cover {
+    --score-size: 1.875rem;
+    --score-pad: 6px;
+    align-self: start;
+    animation: float 3.6s ease-in-out infinite alternate;
+  }
+  & .cover__title { padding: 14px 12px; font-size: 1rem; }
+  & .notch--score { text-shadow: 0 0 22px oklch(0.82 0.15 72 / 0.5); }
+}
+
+@keyframes glow { from { opacity: 0.6; } to { opacity: 1; } }
+@keyframes float { from { translate: 0 2px; } to { translate: 0 -4px; } }
+
+.lead__text { display: block; align-self: center; min-width: 0; }
+
+.lead__title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Por qué este va en grande. El icono es el mismo del selector de orden */
+.lead__why {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 10px;
+  color: var(--berry-haze);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+
+  & .icon { flex: none; margin-top: 1px; }
+}
+
+.lead__dates {
+  display: block;
+  margin-top: 8px;
+  color: var(--berry-haze);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.lead__review {
+  display: -webkit-box;
+  margin-top: 12px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-family: var(--font-voice);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+@container shelf (width >= 560px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 32px 24px; }
+  .grid__lead { grid-column: span 3; }
+  .lead {
+    grid-template-columns: 37% minmax(0, 1fr);
+    gap: 28px;
+    padding: 20px;
+
+    & .cover { --score-size: 2.75rem; --score-pad: 7px; }
+  }
+  .lead__title { font-size: 2.125rem; }
+  .lead__review { margin-top: 16px; font-size: 1rem; line-height: 1.6; -webkit-line-clamp: 5; }
+  .card__title { margin-top: 10px; }
+}
+
+/* Carga ------------------------------------------------------------------- */
+
+.ghost {
+  & .cover__art { animation: breathe 1.4s ease-in-out infinite alternate; }
+  & i { display: block; height: 12px; margin-top: 12px; border-radius: 6px; background: var(--slate-raised); }
+  & i:last-child { width: 55%; margin-top: 8px; }
+}
+
+@keyframes breathe { to { opacity: 0.55; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost .cover__art, .lead::after, .lead .cover { animation: none; }
+  .popover, .popover:popover-open { translate: none; scale: none; opacity: 0; }
+  .popover:popover-open { opacity: 1; @starting-style { translate: none; scale: none; opacity: 0; } }
+  .nav__marker { transition: none; }
+}
+
+@media (width >= 900px) {
+  .controls { margin-bottom: 24px; }
+  .search { max-width: 420px; }
+  .dropdown-wrap { order: 1; }
+  .dropdown { height: 46px; }
+  .status { order: 2; flex: 1 0 100%; }
+  .status:not(.is-filtered) { display: none; }
+}

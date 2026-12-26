@@ -1,0 +1,315 @@
+/* Móvil primero: contenido y barra inferior ------------------------------- */
+
+.app { min-height: 100dvh; }
+
+.brand, .rail__foot { display: none; }
+
+.rail {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  padding: 0 2px env(safe-area-inset-bottom);
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+  background: var(--slate);
+}
+
+.nav { position: relative; }
+
+.nav__list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.nav__link {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  height: 72px;
+  border-radius: var(--r-control);
+  color: var(--haze);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  transition: color 180ms ease;
+
+  & .icon { margin: 5px 0; transition: color 180ms ease; }
+  &[aria-current] { color: var(--moon); }
+  &[aria-current] .icon { color: var(--night); }
+  &:focus-visible { outline-offset: -4px; }
+}
+
+/* La pieza coral que se desliza hasta la vista actual */
+.nav__marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 54px;
+  height: 32px;
+  border-radius: var(--r-control);
+  background: var(--coral);
+  box-shadow: var(--glow-coral);
+  transition: transform 240ms var(--ease-out);
+}
+
+.nav__count {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 13px);
+  min-width: 18px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: var(--slate-raised);
+  color: var(--moon);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--slate);
+
+  &.is-alert {
+    isolation: isolate;
+    background: var(--amber);
+    color: var(--night);
+    box-shadow: 0 0 0 2px var(--slate), var(--glow-amber);
+
+    /* Onda que recuerda que hay algo pendiente */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--amber);
+      opacity: 0;
+      animation: ping 4.5s var(--ease-out) 1.5s infinite;
+    }
+  }
+}
+
+@keyframes ping {
+  0% { opacity: 0.6; scale: 1; }
+  32%, 100% { opacity: 0; scale: 2; }
+}
+
+.view {
+  padding: 18px var(--gutter) calc(104px + env(safe-area-inset-bottom));
+}
+
+.view__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.view__title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  /* El título más largo con tres cifras cabe junto a los botones desde 320px */
+  font-size: clamp(1.25rem, 10vw - 11px, 1.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: nowrap;
+
+  & .view__total { margin-left: 4px; color: var(--haze); }
+}
+
+@media (width < 360px) {
+  .nav__link { font-size: 0.625rem; }
+}
+
+@media (width < 480px) {
+  .view__add { width: 46px; padding: 0; }
+  .view__add .btn__label { display: none; }
+}
+
+/* Menú de cuenta (en móvil; en escritorio vive en el panel) */
+.menu {
+  display: grid;
+  padding: 8px;
+
+  & button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--r-control);
+    background: none;
+    font-weight: 500;
+    text-align: start;
+
+    @media (hover: hover) { &:hover { background: var(--slate-line); } }
+
+    /* Opción única: la elegida lleva la pieza coral, como la vista actual */
+    &[role="menuitemradio"] {
+      transition: background-color 140ms ease;
+
+      & .icon:first-child { color: var(--haze); }
+      & .icon:last-child { margin-left: auto; visibility: hidden; }
+      &[aria-checked="true"] {
+        background: var(--coral);
+        color: var(--night);
+        font-weight: 600;
+
+        & .icon { color: inherit; visibility: visible; }
+      }
+    }
+    &:focus-visible { outline-offset: -4px; }
+    &[aria-checked="true"]:focus-visible { outline-color: var(--night); }
+  }
+}
+
+.blank {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 46ch;
+  padding: 40px 0;
+  color: var(--haze);
+
+  & strong { color: var(--moon); font-family: var(--font-display); font-size: 1.375rem; font-weight: 400; line-height: 1.2; text-wrap: balance; }
+  & p { text-wrap: pretty; }
+}
+
+/* Escritorio: panel lateral ----------------------------------------------- */
+
+@media (width >= 900px) {
+  :root { --gutter: 40px; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+
+  .rail {
+    position: sticky;
+    inset: 12px auto auto;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 24px);
+    margin: 12px 0 12px 12px;
+    padding: 24px 14px 14px;
+    border-radius: var(--r-panel);
+    overflow-y: auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 32px 10px;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+  }
+  .brand__mark {
+    position: relative;
+    width: 34px;
+    height: 34px;
+
+    & svg { display: block; fill: var(--coral); filter: drop-shadow(0 4px 10px oklch(0.71 0.185 12 / 0.45)); }
+
+    /* El punto completa la K y late de vez en cuando */
+    &::after {
+      content: "";
+      position: absolute;
+      left: 65.5%;
+      top: 11.2%;
+      width: 22.8%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 10px oklch(0.82 0.15 72 / 0.7);
+      animation: beat 7s ease-in-out 2s infinite;
+    }
+  }
+
+  @keyframes beat {
+    0%, 14%, 100% { scale: 1; }
+    3%, 10% { scale: 1.45; }
+    6% { scale: 1.1; }
+  }
+
+  .nav__list { grid-template-columns: 1fr; gap: 4px; }
+
+  .nav__link {
+    grid-template-columns: auto 1fr auto;
+    justify-items: start;
+    align-items: center;
+    gap: 13px;
+    height: 48px;
+    padding: 0 14px;
+    font-size: 0.9375rem;
+
+    & .icon { margin: 0; }
+    &[aria-current] { color: var(--night); font-weight: 600; }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not([aria-current]):hover { color: var(--moon); }
+    }
+  }
+
+  .nav__marker { width: 100%; height: 48px; border-radius: var(--r-control); }
+
+  .nav__count {
+    position: static;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.875rem;
+    box-shadow: none;
+
+    &.is-alert { position: relative; top: auto; left: auto; min-width: 24px; padding: 6px 7px; line-height: 1; box-shadow: var(--glow-amber); }
+    [aria-current] &.is-alert { background: var(--night); color: var(--amber); }
+  }
+
+  .rail__foot {
+    display: grid;
+    margin-top: auto;
+    padding-top: 24px;
+
+    & button {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      height: 42px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: var(--r-control);
+      background: none;
+      color: var(--haze);
+      font-size: 0.875rem;
+      transition: color 140ms ease;
+
+      @media (hover: hover) { &:hover { color: var(--moon); } }
+    }
+  }
+
+  .view { padding: 36px var(--gutter) 64px; }
+  .view__head { margin-bottom: 22px; min-height: 46px; }
+  .view__title { font-size: 2.375rem; }
+  .view__more { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__count.is-alert::after, .brand__mark::after { animation: none; }
+}
+
+/* La onda cuando una portada cae en una vista (nav.js) */
+.nav__ring {
+  position: fixed;
+  z-index: 45;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 3px solid var(--coral-bright);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}

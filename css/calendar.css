@@ -1,0 +1,120 @@
+/* Campo de fecha y su calendario ------------------------------------------- */
+
+.day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--slate);
+  color: var(--moon);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: scale 140ms var(--ease-out), background-color 140ms ease;
+
+  & .icon { flex: none; color: var(--coral-bright); }
+  &.is-empty { color: var(--haze); }
+  &:active { scale: 0.98; }
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--slate-line); } }
+}
+
+.calendar { padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); }
+.calendar__head { display: flex; align-items: center; margin-bottom: 8px; }
+.calendar__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  margin-right: auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--moon);
+  font-size: 1.0625rem;
+  font-weight: 600;
+
+  & span::first-letter { text-transform: uppercase; }
+  & span { display: inline-block; }
+  & .icon { color: var(--haze); transition: rotate 180ms var(--ease-out); }
+  &[aria-expanded="true"] .icon { rotate: 180deg; }
+}
+.calendar__turn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--coral-bright);
+  touch-action: manipulation;
+  transition: scale 140ms var(--ease-out), background-color 140ms ease;
+
+  &.is-next .icon { rotate: 180deg; }
+  &:active { scale: 0.92; }
+  &[aria-disabled="true"] { opacity: 0.3; cursor: default; scale: none; }
+}
+
+.calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  /* Siempre seis semanas: la hoja no cambia de alto al pasar de mes */
+  grid-template-rows: 28px repeat(6, 44px);
+  text-align: center;
+
+  &.is-months { grid-template: repeat(4, 73px) / repeat(3, 1fr); & .calendar__cell { text-transform: capitalize; } }
+  & abbr { color: var(--haze); font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
+}
+.calendar__cell {
+  padding: 0;
+  /* El hueco entre días se ve, pero también se puede tocar */
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: none;
+  background-clip: padding-box;
+  color: var(--moon);
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+
+  &[aria-current="date"] { color: var(--coral-bright); font-weight: 700; }
+  &[aria-disabled="true"] { color: var(--haze); opacity: 0.4; cursor: default; }
+  &[aria-pressed="true"] { background-color: var(--coral); color: var(--night); font-weight: 700; }
+  &:focus-visible { outline-offset: -2px; }
+}
+
+.calendar__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 8px; padding-left: 12px; }
+.calendar__note { color: var(--haze); font-size: 0.875rem; }
+.calendar__today { height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: none; color: var(--coral-bright); font-weight: 600; }
+
+@media (hover: hover) and (pointer: fine) {
+  .calendar__title:hover, .calendar__today:hover, .calendar__turn:not([aria-disabled="true"]):hover { background: var(--slate-line); }
+  .calendar__cell:not([aria-disabled="true"], [aria-pressed="true"]):hover { background-color: var(--slate-line); }
+}
+
+@media (width >= 900px) {
+  .popover--calendar {
+    top: calc(anchor(bottom) + 8px);
+    left: anchor(left);
+    width: 336px;
+    max-height: calc(100dvh - 16px);
+    transform-origin: top left;
+    position-try-fallbacks: flip-block, --day-low;
+
+    @supports not (anchor-name: --a) { top: calc(50dvh - 210px); left: calc(50% - 168px); }
+
+    /* Se abre desde cualquier parte de la pantalla: no se pega al borde derecho */
+    &.is-alone { margin-right: 16px; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --day-low; }
+  }
+  .calendar { padding: 12px; }
+  .calendar__grid { grid-template-rows: 26px repeat(6, 40px); &.is-months { grid-template-rows: repeat(4, 66.5px); } }
+}
+/* Teléfono apaisado: no cabe entero */
+.popover--calendar { overflow-y: auto; overscroll-behavior: contain; }
+/* Sin sitio arriba ni abajo del campo: apoyado en el borde de la ventana */
+@position-try --day-low { top: auto; bottom: 8px; }

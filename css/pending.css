@@ -1,0 +1,109 @@
+/* Por reseñar: la carta de cada partida, a medio rellenar. Lo que falta se ve como un hueco ----------------- */
+
+.dues { display: grid; gap: 16px; }
+.dues__item { container: due / inline-size; min-width: 0; }
+
+.due {
+  position: relative;
+  display: grid;
+  grid-template: "cover text" auto "dials dials" auto "review review" 1fr "action action" auto / 34% minmax(0, 1fr);
+  gap: 18px 16px;
+  height: 100%;
+  padding: 14px;
+  border-radius: var(--r-panel);
+  background: var(--slate);
+  cursor: pointer;
+  transition: scale 220ms var(--ease-out), background-color 220ms ease;
+
+  & .cover { --score-size: 1.25rem; grid-area: cover; align-self: start; }
+  & .cover__title { padding: 14px 12px; font-size: 1rem; }
+  &.ghost { cursor: default; }
+
+  /* Los anillos de la ficha, en pequeño */
+  & .dials { grid-area: dials; gap: 10px; margin: 0; }
+  & .dial__ring { --ring: 62px; & strong { font-size: 1.0625rem; } }
+  & .dial__track { stroke: var(--slate-line); }
+  & .dial__value { stroke-dashoffset: var(--rest); transition: stroke-dashoffset 640ms var(--ease-out) 120ms; }
+  .is-new > & .dial__value { @starting-style { stroke-dashoffset: var(--all); } }
+  & .dial__label { margin-top: 6px; font-size: 0.8125rem; font-weight: 500; }
+  /* Un anillo por poner: su color, a trazos */
+  & .dial.is-empty {
+    & .dial__track { stroke: var(--c); stroke-width: 7; stroke-dasharray: 9 12.99; stroke-linecap: round; opacity: 0.55; transition: opacity 220ms ease; }
+    & strong { color: var(--haze); }
+  }
+}
+
+.due__text { grid-area: text; align-self: center; min-width: 0; & .latest { margin-bottom: 10px; } }
+.due__title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  &.is-long { font-size: 1.1875rem; line-height: 1.15; }
+}
+.due__dates { margin-top: 8px; color: var(--haze); font-size: 0.875rem; line-height: 1.4; text-wrap: balance; }
+
+/* Lo escribió el usuario: lleva su voz */
+.due__review {
+  grid-area: review;
+  align-self: start;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-family: var(--font-voice);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+/* Los renglones de una reseña por escribir. El mismo alto que tres líneas de texto */
+.due__lines {
+  grid-area: review;
+  align-self: start;
+  display: grid;
+  gap: 21px;
+  padding: 14px 0 8px;
+
+  & i { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--line, var(--slate-line)) 10px, transparent 10px) 0 0 / 18px 100%; }
+  & i:last-child { width: 58%; }
+}
+
+.due__missing { margin-top: 6px; color: var(--amber); font-size: 0.9375rem; font-weight: 600; line-height: 1.4; text-wrap: balance; }
+.due > .btn { grid-area: action; justify-self: start; }
+
+/* Al acercarse, los huecos se encienden y el botón pide la acción */
+@media (hover: hover) and (pointer: fine) {
+  .due:not(.ghost):hover {
+    background: var(--slate-raised);
+    & .btn { background: var(--coral); color: var(--night); box-shadow: var(--glow-coral); }
+    & .dial.is-empty .dial__track { opacity: 1; }
+    & .due__lines { --line: var(--haze); }
+  }
+  @media (prefers-reduced-motion: no-preference) { .due:not(.ghost):hover { scale: 1.012; } }
+}
+.due:not(.ghost):active { scale: 0.985; transition-duration: 140ms; }
+
+@container due (width >= 460px) {
+  .due {
+    grid-template: "cover text" auto "cover dials" auto "cover review" 1fr "cover action" auto / 188px minmax(0, 1fr);
+    gap: 20px 26px;
+    padding: 20px;
+
+    & .cover { --score-size: 1.625rem; }
+    & .dials { justify-content: start; grid-template-columns: repeat(3, 76px); gap: 12px; }
+  }
+  .due__title { font-size: 1.875rem; &.is-long { font-size: 1.5rem; } }
+  .due__text { padding-top: 4px; }
+}
+
+@container shelf (width >= 960px) {
+  .dues { grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .due, .due:active { scale: none !important; }
+  .due .dial__value { transition: none; }
+}

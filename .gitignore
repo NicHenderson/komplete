@@ -1,0 +1,17 @@
+config.js
+.env
+.env.*
+.DS_Store
+supabase/.temp/
+supabase/.branches/
+supabase/tests/test-igdb.sh
+
+# Herramientas de trabajo, no son parte de la app
+.claude/
+.agents/
+skills-lock.json
+.playwright-mcp/
+.impeccable/config.local.json
+
+# Carga temporal de la colección
+importar.html

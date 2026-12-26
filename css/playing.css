@@ -1,0 +1,245 @@
+/* Jugando: un panel por partida en curso, encendido con la luz de su propia portada */
+
+.sessions { display: grid; gap: 16px; }
+.sessions__item { container: session / inline-size; min-width: 0; }
+
+.session {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: "cover text" 1fr "actions actions" auto / 40% minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  padding: 14px;
+  border-radius: var(--r-panel);
+  background: var(--slate);
+  transition: scale 220ms var(--ease-out);
+
+  & .cover {
+    --score-size: 1.25rem;
+    --score-w: calc(var(--score-size) * (1.72 + 0.6 * var(--day-digits, 2)) + 13px);
+    grid-area: cover;
+    align-self: start;
+  }
+  & .cover__title { padding: 14px 12px; font-size: 1rem; }
+}
+/* Todo en marcha: las portadas flotan, cada una a su ritmo. Solo las que se ven: cada una es una capa
+   aparte, y con muchas el navegador llega tarde a pintarlas al desplazarse */
+.sessions__item.is-seen .cover { animation: drift 3.6s ease-in-out infinite alternate; }
+.sessions__item.is-seen:nth-child(2n) .cover { animation-duration: 4.3s; }
+.sessions__item.is-seen:nth-child(3n) .cover { animation-duration: 3.1s; }
+@keyframes drift { to { translate: 0 -5px; } }
+
+/* El desenfoque ya viene hecho (light.js). El margen esconde el borde del lienzo */
+.session__light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+
+  &.is-lit { opacity: 0.8; }
+}
+
+.notch--day {
+  bottom: 0;
+  left: 0;
+  font-size: var(--score-size);
+  white-space: nowrap;
+
+  & > span { display: inline-block; }
+}
+
+.session__text { grid-area: text; align-self: center; min-width: 0; & .latest { margin-bottom: 10px; } }
+
+.session__title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  &.is-long { font-size: 1.125rem; line-height: 1.15; }
+
+  & a {
+    color: inherit;
+    text-decoration: none;
+
+    /* Todo el panel abre la ficha, menos los botones */
+    &::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-panel); }
+    &:focus-visible { outline: none; &::after { outline: 2px solid var(--moon); outline-offset: 3px; } }
+  }
+}
+
+/* La fecha es el botón que la corrige. Mide 44px, pero no separa más el texto */
+.since {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  min-height: 44px;
+  margin: 0 -12px -8px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: left;
+  touch-action: manipulation;
+  transition: scale 140ms var(--ease-out), background-color 140ms ease;
+
+  &[hidden] { display: none; }
+  & .icon { flex: none; color: var(--coral-bright); }
+  &:active { scale: 0.97; }
+  @media (hover: hover) and (pointer: fine) { &:hover { background: oklch(0.16 0.045 278 / 0.6); } }
+}
+
+.session__actions {
+  grid-area: actions;
+  position: relative;
+  display: flex;
+  gap: 10px;
+
+  & .btn { flex: 1; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .session:has(a:hover) .session__light.is-lit { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) { .session:has(a:hover) { scale: 1.015; } }
+}
+.session:has(a:active) { scale: 0.985; transition-duration: 140ms; }
+
+@container session (width >= 460px) {
+  .session {
+    grid-template: "cover text" 1fr "cover actions" auto / minmax(0, 42%) minmax(0, 1fr);
+    gap: 20px 28px;
+    padding: 20px;
+
+    & .cover { --score-size: 1.75rem; }
+  }
+  .session__title { font-size: 2.125rem; &.is-long { font-size: 1.5rem; } }
+  .session__text { align-self: end; }
+  .session .since { font-size: 0.9375rem; }
+  .session__actions { flex-wrap: wrap; align-self: end; padding-bottom: 4px; & .btn { flex: 0 1 auto; } }
+}
+
+@container session (width >= 760px) {
+  .session {
+    grid-template-columns: 300px minmax(0, 1fr);
+    column-gap: 40px;
+    padding: 28px;
+
+    & .cover { --score-size: 2.25rem; --score-pad: 7px; }
+  }
+  .session__title { font-size: 3.25rem; line-height: 1.04; &.is-long { font-size: 2rem; } }
+  .session .since { margin-top: 4px; font-size: 1rem; }
+}
+
+@container shelf (width >= 960px) {
+  .sessions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  /* Con un número impar, la más reciente ocupa todo el ancho: nunca queda un hueco */
+  .sessions__item:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}
+
+/* La portada en camino a su nueva vista (motion.js) */
+.tossed {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+  pointer-events: none;
+
+  & :is(.cover, .evaluation__cover, .again__cover, .game__cover, .reel__face) { width: 100%; min-width: 0; margin: 0; animation: none; }
+}
+
+/* Pulsar fuera de la hoja solo la cierra: no abre el juego que está debajo */
+:root:has(:is(.popover--leave, .popover--calendar.is-alone):popover-open) {
+  & body { pointer-events: none; }
+  & :is(.popover--leave, .popover--calendar) { pointer-events: auto; }
+}
+
+/* Abandonar ---------------------------------------------------------------- */
+
+.leave {
+  display: grid;
+  gap: 20px;
+  padding: 24px 20px calc(20px + env(safe-area-inset-bottom));
+
+  & .btn.is-primary { width: 100%; }
+}
+.leave__title { font-family: var(--font-display); font-size: 1.375rem; font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+
+.field__label { display: block; margin-bottom: 8px; font-weight: 600; & span { color: var(--haze); font-weight: 400; } }
+.field {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--slate);
+  color: var(--moon);
+  caret-color: var(--coral);
+  /* Lo escribe el usuario: lleva su voz */
+  font: 400 1rem/1.55 var(--font-voice);
+  resize: none;
+  scrollbar-width: thin;
+  transition: border-color 140ms ease;
+
+  &::placeholder { color: var(--haze); opacity: 1; }
+  &:focus { outline: none; border-color: var(--coral); }
+}
+
+/* Eliminar (remove.js), en la misma hoja */
+.remove { gap: 16px; & .btn:not(.is-primary) { background: none; @media (hover: hover) and (pointer: fine) { &:hover { background: var(--slate-line); } } } }
+.remove__body { display: grid; gap: 10px; & > p { line-height: 1.5; text-wrap: pretty; } }
+.remove__foot { display: grid; gap: 8px; margin-top: 8px; }
+.remove__choice {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--slate);
+  color: var(--moon);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: scale 140ms var(--ease-out), background-color 140ms ease;
+
+  & strong { font-size: 1.0625rem; }
+  & span { line-height: 1.45; text-wrap: pretty; }
+  &:active { scale: 0.98; }
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--slate-line); } }
+}
+
+@media (width >= 900px) {
+  .popover--leave {
+    position-anchor: --leave;
+    width: 360px;
+    bottom: calc(anchor(top) + 10px);
+    left: anchor(left);
+    transform-origin: bottom left;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+
+    @supports not (anchor-name: --a) { bottom: auto; top: 160px; left: calc(50% - 180px); }
+  }
+  .leave { padding: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sessions__item.is-seen .cover { animation: none; }
+  .session, .session:has(a:active) { scale: none; }
+}

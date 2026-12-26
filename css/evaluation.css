@@ -1,0 +1,307 @@
+/* Evaluar una partida: su carta, para rellenarla ---------------------------- */
+
+:root:has(.evaluation[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  /* Debajo no se mueve nada: todo el fotograma es para girar los aros */
+  & .cover, & .game__cover .cover__art { animation-play-state: paused; }
+}
+
+/* El hueco de la barra queda fuera del modal: se oscurece igual */
+:root:has(.evaluation[open]:not(.is-over, .is-closing)) { background: oklch(0.127 0.04 278); }
+
+.evaluation {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  transition: opacity 200ms ease;
+
+  &:focus { outline: none; }
+  &::backdrop { background: oklch(0.12 0.04 278 / 0.9); transition: opacity 260ms ease; }
+  @starting-style { &::backdrop { opacity: 0; } }
+
+  /* Sobre la ficha, que repite portada y título, no se transparenta nada */
+  &.is-over::backdrop { background: var(--night); }
+
+  &.is-closing {
+    pointer-events: none;
+    opacity: 0;
+    &::backdrop { opacity: 0; transition-duration: 200ms; }
+
+    &.is-returning { opacity: 1; & .evaluation__card, & .evaluation__text { opacity: 0; transition: opacity 200ms ease; } }
+  }
+}
+
+.evaluation__body {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  min-height: 100%;
+  margin-inline: auto;
+  overflow: clip;
+}
+
+.evaluation__info { display: flex; align-items: center; gap: 22px; padding: 24px 16px 0 26px; }
+.evaluation__cover {
+  position: relative;
+  flex: none;
+  width: 96px;
+  /* La carta tapa el borde de abajo de la portada */
+  margin-bottom: -16px;
+  aspect-ratio: 3 / 4;
+  rotate: -4deg;
+
+  &::before { content: ""; position: absolute; z-index: -1; inset: -11.8% -15.7%; background: url("../img/shadow-cover.webp") 0 0 / 100% 100%; }
+  & .cover__art { --r-cover: 14px; }
+  & .cover__title { padding: 12px 10px; font-size: 1rem; }
+}
+.evaluation__text {
+  min-width: 0;
+  transition: opacity 320ms ease 80ms, translate 420ms var(--ease-out) 80ms;
+  @starting-style { opacity: 0; translate: 0 12px; }
+
+  & .latest { margin-bottom: 8px; }
+}
+.evaluation__title {
+  font-family: var(--font-display);
+  font-size: 2.375rem;
+  font-weight: 400;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  &[data-size="m"] { font-size: 1.75rem; }
+  &[data-size="s"] { font-size: 1.375rem; line-height: 1.1; }
+}
+.evaluation__took { margin-top: 6px; }
+
+.evaluation__card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+  background: var(--berry);
+  --well: oklch(0.33 0.13 2);
+  transition: translate 460ms var(--ease-sheet), opacity 260ms ease;
+  @starting-style { translate: 0 100%; }
+
+  & .field, & .day { background: var(--well); }
+  & .day {
+    width: 180px;
+    & .icon { color: var(--moon); }
+    @media (hover: hover) and (pointer: fine) { &:hover { background: oklch(0.28 0.12 2); } }
+  }
+}
+
+.evaluation__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; & .field__label { display: none; } }
+.evaluation__score {
+  font-weight: 600;
+  text-align: end;
+  transform-origin: 100% 50%;
+
+  &.is-final { color: var(--amber); font: 400 3.5rem/1 var(--font-display); }
+}
+
+/* Con las dos fechas: en el teléfono, en una fila y la nota debajo; si hay sitio, una sobre otra y la nota al lado */
+.evaluation__head.has-start {
+  flex-wrap: wrap;
+
+  & .evaluation__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  & .field__label { display: block; margin-bottom: 6px; font-size: 1rem; }
+  & .day { width: 100%; padding: 0 12px; }
+  & .evaluation__score { width: 100%; min-height: 24px; text-align: center; transform-origin: 50% 50%; }
+
+  @media (width >= 600px) {
+    flex-wrap: nowrap;
+    align-items: center;
+
+    & .evaluation__dates { grid-template-columns: none; gap: 8px; width: auto; }
+    & .evaluation__dates > div { display: grid; grid-template-columns: 92px 160px; align-items: center; }
+    & .field__label { margin: 0; }
+    & .evaluation__score { width: auto; text-align: end; transform-origin: 100% 50%; }
+  }
+}
+
+/* Los aros de la ficha, ahora como control */
+.rates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 20px; text-align: center; }
+.rate { --c: var(--score-story); }
+.rate--gameplay { --c: var(--score-gameplay); }
+.rate--graphics { --c: var(--score-graphics); }
+.rate__ring {
+  position: relative;
+  width: min(var(--ring, 116px), 100%);
+  aspect-ratio: 1;
+  margin-inline: auto;
+
+  & svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: visible;
+    rotate: -90deg;
+    touch-action: none;
+    cursor: grab;
+    -webkit-touch-callout: none;
+
+    &:active { cursor: grabbing; }
+  }
+  & circle { fill: none; stroke-width: 12; }
+}
+.rate__track { stroke: oklch(0.29 0.11 2); }
+.rate__value { stroke: var(--c); .is-empty & { visibility: hidden; } }
+.rate .rate__knob { fill: var(--moon); stroke: none; transform-origin: 50px 50px; }
+/* Tocar un punto del aro lo lleva hasta ahí; al girarlo va pegado al dedo */
+.rate.is-gliding {
+  & .rate__value { transition: stroke-dashoffset 260ms var(--ease-out); }
+  & .rate__knob { transition: transform 260ms var(--ease-out); }
+}
+.rate__input {
+  position: absolute;
+  /* A lo ancho cabe también «10.0» */
+  inset: 28% 18%;
+  width: 64%;
+  height: 44%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--moon);
+  caret-color: var(--coral-bright);
+  font: 400 calc(var(--ring, 116px) * 0.26) / 1 var(--font-display);
+  text-align: center;
+
+  &::placeholder { color: var(--moon); opacity: 1; }
+  &:focus { outline: none; background: oklch(0.33 0.13 2); &::placeholder { opacity: 0.4; } }
+  &:focus-visible { outline: 2px solid var(--moon); outline-offset: 0; }
+  &[aria-invalid] { color: var(--berry-haze); text-decoration: line-through 2px; }
+  @media (hover: hover) and (pointer: fine) { &:hover { background: oklch(0.33 0.13 2 / 0.6); } }
+}
+.rate__label { display: block; margin-top: 8px; font-weight: 600; line-height: 1.3; & span { display: block; color: var(--berry-haze); font-size: 0.875rem; font-weight: 400; } }
+
+.evaluation__draft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+  margin: 14px 0 -8px;
+  color: var(--berry-haze);
+  font-size: 0.875rem;
+
+  & button { padding: 8px 0; border: 0; background: none; color: var(--moon); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+}
+.evaluation__review {
+  flex: 1;
+  min-height: 132px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  font-size: 1.0625rem;
+  scrollbar-color: oklch(1 0 0 / 0.25) transparent;
+
+  &::placeholder { color: var(--berry-haze); }
+  &:focus { border-color: var(--moon); }
+}
+.evaluation__problem { margin-top: 12px; font-weight: 500; text-wrap: pretty; &:empty { display: none; } }
+.evaluation__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+
+  & .btn { flex: 1; }
+  & .is-primary[aria-disabled="true"] { opacity: 0.6; }
+}
+.evaluation__dismiss {
+  background: none;
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--well); } }
+}
+
+@media (width < 380px) {
+  .evaluation__card { padding-inline: 16px; & .day { width: 164px; } }
+  .evaluation__score.is-final { font-size: 2.5rem; }
+  .evaluation__title { font-size: 1.75rem; &[data-size="m"] { font-size: 1.375rem; } }
+  .rates { gap: 4px; }
+  .rate__ring { --ring: 90px; }
+  .evaluation__actions .btn { padding: 0 12px; }
+}
+
+@media (width < 350px) {
+  .evaluation__score.is-final { font-size: 2rem; }
+}
+
+@media (600px <= width < 900px) {
+  .evaluation__card { flex: 0 1 720px; border-radius: var(--r-panel); margin-bottom: 24px; }
+  .evaluation__body { justify-content: center; }
+  .rate__ring { --ring: 144px; }
+}
+
+@media (width >= 900px) {
+  .evaluation__body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(36px, 5vw, 72px);
+    max-width: none;
+    padding: 32px 40px;
+  }
+  .evaluation__info { flex: 0 1 380px; flex-direction: column; align-items: flex-start; gap: 0; padding: 0; min-width: 0; }
+  .evaluation__cover {
+    width: min(330px, 100%, (100dvh - 320px) * 0.75);
+    min-width: 170px;
+    margin: 0 0 36px 12px;
+    & .cover__art { --r-cover: 20px; }
+  }
+  .evaluation__title {
+    font-size: 4.25rem;
+    &[data-size="m"] { font-size: 3rem; }
+    &[data-size="s"] { font-size: 2.125rem; }
+  }
+  .evaluation__took { margin-top: 12px; font-size: 1.0625rem; }
+
+  .evaluation__card {
+    flex: 0 1 612px;
+    height: min(732px, 100dvh - 64px);
+    min-width: 520px;
+    min-height: 540px;
+    padding: 34px 36px;
+    border-radius: 32px;
+    box-shadow: var(--glow-berry);
+    transition: translate 460ms var(--ease-out), opacity 260ms ease;
+    @starting-style { translate: 0 36px; opacity: 0; }
+  }
+  .evaluation__head { align-items: flex-start; min-height: 88px; & .field__label { display: block; font-size: 1.125rem; } }
+  .evaluation__score { font-size: 1.25rem; &.is-final { font-size: 6rem; line-height: 0.92; } }
+  .rates { margin-top: 28px; }
+  .rate__ring { --ring: 164px; }
+  .rate__label { margin-top: 10px; }
+  .evaluation__review { margin-top: 26px; min-height: 96px; }
+  .evaluation__actions { margin-top: 22px; & .btn { flex: none; } }
+}
+@media (900px <= width < 1100px) {
+  .evaluation__title { font-size: 2.75rem; &[data-size="m"] { font-size: 2.25rem; } &[data-size="s"] { font-size: 1.75rem; } }
+}
+/* Portátiles bajos: la reseña necesita ese espacio más que los aros */
+@media (width >= 900px) and (height < 780px) {
+  .evaluation__card { padding: 26px 32px; }
+  .evaluation__score.is-final { font-size: 4.75rem; }
+  .rates { margin-top: 14px; }
+  .rate__ring { --ring: 128px; }
+  .evaluation__review { margin-top: 18px; }
+  .evaluation__cover { margin-bottom: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evaluation__text, .evaluation__card { transition: opacity 200ms ease; @starting-style { translate: none; opacity: 0; } }
+  .rate.is-gliding :is(.rate__value, .rate__knob) { transition: none; }
+}

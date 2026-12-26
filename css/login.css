@@ -1,0 +1,227 @@
+/* Arranque ----------------------------------------------------------------- */
+
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+}
+.boot__mark {
+  width: 64px;
+  /* Con buena conexión no llega a verse: nada parpadea al abrir */
+  animation: appear 260ms ease 500ms backwards;
+  & use { fill: var(--coral); }
+  & circle { fill: var(--amber); transform-box: fill-box; transform-origin: center; animation: beat 2.4s ease-in-out infinite; }
+}
+.boot__text { max-width: 44ch; font-size: 1rem; text-wrap: balance; .boot:not(.is-failed) > & { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.boot.is-failed .boot__mark circle { animation: none; }
+@keyframes appear { from { opacity: 0; } }
+
+/* Inicio de sesión: la primera carta de la baraja -------------------------- */
+
+.login {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 28px 16px max(28px, env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  background: var(--night);
+  transition: opacity 320ms ease 80ms;
+
+  &.is-leaving { opacity: 0; pointer-events: none; }
+}
+/* Sin sesión no hay lista detrás que desplazar */
+:root:has(.login:not([hidden], .is-leaving)) { scrollbar-gutter: auto; }
+
+.login__deck {
+  /* El bocado de la carta: su hueco mide lo que el botón más su aire */
+  --go-w: 156px;
+  --bite-w: calc(var(--go-w) + 14px);
+  --bite-h: 66px;
+  position: relative;
+  /* El abanico se asoma por la derecha; la carta y su abanico se centran juntos */
+  width: min(420px, 100% - 26px);
+  margin-right: 26px;
+}
+
+.login__card, .login__back { border-radius: 32px; }
+
+.login__card {
+  position: relative;
+  z-index: 2;
+
+  &::before { content: ""; position: absolute; inset: -80px; z-index: -1; background: url("../img/glow-berry.webp") 0 0 / 100% 100% no-repeat; pointer-events: none; }
+}
+
+.login__face {
+  --R: 32px;
+  --r: 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 512px;
+  padding: 32px 24px 22px;
+  border-radius: var(--R);
+  background: var(--berry);
+  clip-path: shape(from var(--R) 0,
+    hline to calc(100% - var(--R)), arc to 100% var(--R) of var(--R) cw,
+    vline to calc(100% - var(--R)), arc to calc(100% - var(--R)) 100% of var(--R) cw,
+    hline to calc(var(--bite-w) + var(--r)), arc to var(--bite-w) calc(100% - var(--r)) of var(--r) cw,
+    vline to calc(100% - var(--bite-h) + var(--r)), arc to calc(var(--bite-w) - var(--r)) calc(100% - var(--bite-h)) of var(--r) ccw,
+    hline to var(--r), arc to 0 calc(100% - var(--bite-h) - var(--r)) of var(--r) cw,
+    vline to var(--R), arc to var(--R) 0 of var(--R) cw, close);
+}
+/* Sin recorte, el botón va sobre la carta con un cerco del color del fondo */
+@supports not (clip-path: shape(from 0 0, hline to 1px, close)) { .login__go { outline: 12px solid var(--night); } }
+
+.login__title {
+  margin-bottom: 30px;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 13vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.login__field { margin-bottom: 16px; & label { display: block; margin-bottom: 7px; font-weight: 600; } }
+.login__secret { position: relative; & .login__input { padding-right: 56px; } }
+.login__input {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  border: 2px solid transparent;
+  border-radius: var(--r-control);
+  background: oklch(0.33 0.13 2);
+  color: var(--moon);
+  caret-color: var(--moon);
+  /* 16px evita el zoom automático de iOS al enfocar */
+  font-size: 1rem;
+  font-weight: 500;
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &:focus { outline: none; border-color: var(--moon); }
+  &[aria-invalid="true"]:not(:focus) { border-color: var(--berry-haze); }
+  /* El autorrelleno del navegador trae su propio fondo */
+  &:autofill { box-shadow: inset 0 0 0 60px oklch(0.33 0.13 2); -webkit-text-fill-color: var(--moon); }
+  @media (hover: hover) and (pointer: fine) { &:hover:not(:focus) { background: oklch(0.3 0.125 2); } }
+}
+.login__peek {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--berry-haze);
+  transition: scale 140ms var(--ease-out);
+
+  &:active { scale: 0.92; }
+  @media (hover: hover) and (pointer: fine) { &:hover { color: var(--moon); } }
+}
+
+.login__problem { min-height: 1.5em; margin-bottom: 12px; font-weight: 600; text-wrap: balance; }
+
+.login__brand {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  height: 26px;
+  margin-top: auto;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1;
+}
+.login__mark { width: 26px; & use { fill: var(--moon); } & circle { fill: var(--amber); } }
+
+.login__go {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--go-w);
+  height: 54px;
+  border-radius: 20px;
+  font-size: 1.0625rem;
+
+  &.is-busy .icon { animation: go 700ms ease-in-out infinite alternate; }
+}
+@keyframes go { from { translate: -2px 0; } to { translate: 3px 0; } }
+
+/* Las que esperan detrás. Terminan antes que la carta: por su muesca se ve la noche, no otra carta */
+.login__back {
+  position: absolute;
+  inset: 0 0 90px;
+  z-index: 1;
+  --card: var(--slate-line);
+  transform-origin: 50% 100%;
+  transition: translate 440ms linear(0, 0.32 11%, 0.72 25%, 0.95 39%, 1.025 50%, 1.03 60%, 1.005 80%, 1),
+    rotate 440ms linear(0, 0.32 11%, 0.72 25%, 0.95 39%, 1.025 50%, 1.03 60%, 1.005 80%, 1), opacity 200ms ease;
+
+  /* El color va por delante de la sombra. A cada una le falta su bocado, como a las portadas repetidas de Terminados */
+  &::after {
+    --R: 32px;
+    --r: 18px;
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--card);
+    clip-path: shape(from var(--R) 0,
+      hline to calc(100% - 84px - var(--r)), arc to calc(100% - 84px) var(--r) of var(--r) cw,
+      vline to calc(54px - var(--r)), arc to calc(100% - 84px + var(--r)) 54px of var(--r) ccw,
+      hline to calc(100% - var(--r)), arc to 100% calc(54px + var(--r)) of var(--r) cw,
+      vline to calc(100% - var(--R)), arc to calc(100% - var(--R)) 100% of var(--R) cw,
+      hline to var(--R), arc to 0 calc(100% - var(--R)) of var(--R) cw,
+      vline to var(--R), arc to var(--R) 0 of var(--R) cw, close);
+  }
+  &:nth-child(1) { z-index: 0; --card: var(--slate-raised); translate: 26px 4px; rotate: 2.6deg; }
+  &:nth-child(2) { translate: 13px 2px; rotate: 1.3deg; }
+  .is-stacked > & { translate: 0 0; rotate: 0deg; }
+  .is-leaving & { opacity: 0; }
+}
+
+@media (width >= 900px) {
+  .login__deck { width: 420px; margin-right: 260px; }
+  .login__face { min-height: 560px; padding: 40px 36px 22px; }
+  .login__title { margin-bottom: 34px; font-size: 3.75rem; }
+  /* Con sitio, el abanico se abre de verdad, más allá de la muesca */
+  .login__back {
+    inset: 0;
+    &::before { content: ""; position: absolute; inset: -56px; z-index: -1; background: url("../img/shadow-card.webp") 0 0 / 100% 100% no-repeat; }
+    &:nth-child(1) { translate: 268px 34px; rotate: 10deg; scale: 0.88; }
+    &:nth-child(2) { translate: 178px 10px; rotate: 5deg; scale: 0.94; }
+    .is-stacked > & { scale: 0.94; }
+  }
+}
+@media (width < 360px) { .login__brand { font-size: 0; } }
+/* Ventanas bajas */
+@media (height < 640px) {
+  .login__face { min-height: 0; padding-top: 24px; }
+  .login__title { margin-bottom: 18px; font-size: 2.25rem; }
+  .login__problem { margin-bottom: 30px; }
+}
+/* Teléfono apaisado: los dos campos, uno al lado del otro */
+@media (width >= 600px) and (height < 500px) {
+  .login__deck { width: min(620px, 100% - 26px); margin-right: 26px; }
+  .login__face { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; min-height: 0; }
+  .login__title, .login__problem, .login__brand { grid-column: 1 / -1; }
+  .login__field { margin-bottom: 8px; }
+  .login__problem { margin-bottom: 26px; }
+  .login__brand { justify-self: end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot__mark circle, .login__go.is-busy .icon { animation: none; }
+  .login__back { transition: opacity 200ms ease; }
+}

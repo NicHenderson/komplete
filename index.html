@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Komplete</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1128">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/bagel-fat-one-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://images.igdb.com">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/catalog.css">
+  <link rel="stylesheet" href="css/backlog.css">
+  <link rel="stylesheet" href="css/playing.css">
+  <link rel="stylesheet" href="css/abandoned.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/evaluation.css">
+  <link rel="stylesheet" href="css/calendar.css">
+  <link rel="stylesheet" href="css/again.css">
+  <link rel="stylesheet" href="css/pending.css">
+  <link rel="stylesheet" href="css/add.css">
+  <link rel="stylesheet" href="css/login.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+
+  <div class="boot" id="boot">
+    <svg class="boot__mark" viewBox="0 0 64 64" aria-hidden="true"><use href="icon.svg#mark"/><circle cx="49.2" cy="14.5" r="7.3"/></svg>
+    <p class="boot__text" role="status">Cargando…</p>
+  </div>
+  <!-- Script clásico: corre aunque los módulos fallen, y explica el motivo -->
+  <script>
+    (function () {
+      var boot = document.getElementById("boot");
+      window.bootFailed = function (message) {
+        boot.hidden = false;
+        boot.className = "boot is-failed";
+        boot.querySelector("p").textContent = message;
+      };
+      if (location.protocol === "file:") {
+        window.bootFailed("Abriste el archivo directamente. Ejecuta python3 serve.py y abre http://localhost:8080");
+        return;
+      }
+      setTimeout(function () {
+        if (boot.hidden || boot.classList.contains("is-failed")) return;
+        window.bootFailed(window.appStarted
+          ? "Supabase no responde. Revisa tu conexión y recarga la página."
+          : "No se pudo cargar la app. Si usas un bloqueador de anuncios, permite esm.sh y recarga la página.");
+      }, 8000);
+    })();
+  </script>
+
+  <section class="login" id="login" aria-labelledby="login-title" hidden></section>
+
+  <div class="app" id="app" hidden>
+    <aside class="rail" aria-label="Navegación">
+      <p class="brand"><span class="brand__mark"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="icon.svg#mark"/></svg></span>Komplete</p>
+      <nav class="nav" id="nav" aria-label="Vistas"></nav>
+      <div class="rail__foot" id="rail-actions"></div>
+    </aside>
+    <main class="view" id="main" tabindex="-1"></main>
+  </div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <noscript>Komplete necesita JavaScript para funcionar.</noscript>
+</body>
+</html>

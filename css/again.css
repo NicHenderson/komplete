@@ -1,0 +1,230 @@
+/* Volver a jugar: retomar la partida o empezar otra ------------------------- */
+
+:root:has(.again[open]) { overflow: hidden; scrollbar-gutter: stable; }
+:root:has(.again[open]:not(.is-over, .is-closing)) { background: oklch(0.127 0.04 278); }
+
+.again {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  transition: opacity 200ms ease;
+
+  &:focus { outline: none; }
+  &::backdrop { background: oklch(0.12 0.04 278 / 0.9); transition: opacity 260ms ease; }
+  @starting-style { &::backdrop { opacity: 0; } }
+
+  &.is-closing {
+    pointer-events: none;
+    opacity: 0;
+    &::backdrop { opacity: 0; transition-duration: 200ms; }
+
+    &.is-returning { opacity: 1; & .again__card { opacity: 0; transition: opacity 200ms ease; } }
+  }
+}
+
+/* En el teléfono sube desde abajo; en escritorio, al centro */
+.again__body {
+  position: relative;
+  display: grid;
+  align-content: end;
+  max-width: 560px;
+  min-height: 100%;
+  margin-inline: auto;
+  padding-top: 48px;
+  overflow: clip;
+}
+
+.again__card {
+  grid-area: 1 / 1;
+  position: relative;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+  background: var(--slate-raised);
+  transition: translate 460ms var(--ease-sheet), scale 320ms var(--ease-out), opacity 260ms ease;
+  @starting-style { translate: 0 100%; }
+}
+
+/* Se asoma por encima del borde. Está fuera de la carta: así vuela sin arrastrarla */
+.again__cover {
+  grid-area: 1 / 1;
+  align-self: start;
+  position: relative;
+  z-index: 2;
+  width: 84px;
+  margin: -28px 0 0 20px;
+  aspect-ratio: 3 / 4;
+  rotate: -4deg;
+
+  &::before { content: ""; position: absolute; z-index: -1; inset: -11.8% -15.7%; background: url("../img/shadow-cover.webp") 0 0 / 100% 100%; }
+  & .cover__art { --r-cover: 14px; }
+  & .cover__title { padding: 10px; font-size: 1rem; }
+  & img { transition: opacity 220ms ease, filter 320ms ease; }
+  /* Apagada mientras no se elija. Acercarse a una opción la enciende */
+  .again &.is-cold img { filter: saturate(0.15) brightness(0.72); }
+  .again:is(.is-dated, .is-closing, :has(.path:is(:hover, :focus-visible, :active))) &.is-cold img { filter: none; }
+}
+
+.again__head { min-height: 70px; padding-left: 106px; }
+.again__title {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  &[data-size="m"] { font-size: 1.625rem; }
+  &[data-size="s"] { font-size: 1.25rem; line-height: 1.12; }
+}
+.again__ask { margin-top: 4px; }
+
+/* Los dos pasos ocupan el mismo hueco: el modal no cambia de tamaño al pasar de uno a otro */
+.again__stage { display: grid; margin-top: 14px; & > * { grid-area: 1 / 1; min-width: 0; } }
+
+.again__paths { display: grid; gap: 10px; }
+.path {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: end;
+  align-items: center;
+  column-gap: 8px;
+  padding: 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--slate);
+  color: var(--moon);
+  text-align: start;
+  user-select: none;
+  transition: scale 220ms var(--ease-out), background-color 200ms ease;
+
+  & > .icon { grid-area: 2 / 1; color: var(--coral-bright); }
+  &.is-lit > .icon { color: var(--moon); }
+  &:active { scale: 0.98; transition-duration: 140ms; }
+  &:focus-visible { outline-offset: 3px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { background: var(--slate-line); & .path__light { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) { &:hover:not(:active) { scale: 1.02; } }
+  }
+}
+/* Retomar es volver a encender la misma luz */
+.path__light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  opacity: 0.8;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.path__day {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+
+  .path > & { grid-column: 1 / -1; margin: 0 0 14px -2px; }
+}
+.path__name { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
+.path__text { line-height: 1.4; text-wrap: pretty; .path > & { grid-column: 1 / -1; margin-top: 4px; } }
+
+.again__date {
+  display: grid;
+  gap: 8px;
+  align-content: space-between;
+  border-radius: 22px;
+  background: var(--slate);
+
+  & .calendar { padding: 0 8px; }
+  & .calendar__title { padding: 0 8px; white-space: nowrap; }
+  & .calendar__grid { grid-template-rows: 26px repeat(6, 40px); &.is-months { grid-template-rows: repeat(4, 66.5px); } }
+}
+/* Con elección previa, crece desde la opción pulsada */
+.again__paths + .again__date {
+  z-index: 1;
+  clip-path: var(--from, inset(100% 0 0 round 22px));
+  opacity: 0;
+  visibility: hidden;
+  .is-ready & { transition: clip-path 360ms var(--ease-sheet), opacity 120ms ease 240ms, visibility 0s 360ms; }
+
+  .is-dated & {
+    clip-path: inset(0 round 22px);
+    opacity: 1;
+    visibility: visible;
+    transition: clip-path 420ms var(--ease-sheet), opacity 80ms ease, visibility 0s;
+  }
+}
+.again__when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 16px 18px 0; & .path__day { font-size: 2.25rem; transform-origin: 0 100%; } & .latest { order: 1; margin-left: auto; } & .path__text { order: 2; flex: 1 0 100%; } }
+.again__actions { display: flex; gap: 8px; padding: 0 14px 14px; & .btn { flex: 1; } }
+
+.again__problem { color: var(--coral-bright); font-weight: 500; &:not(:empty) { margin-top: 12px; } }
+
+@media (width >= 700px) {
+  .again__body { align-content: center; max-width: 760px; padding: 60px 16px 24px; }
+  .again__card {
+    padding: 26px 28px 28px;
+    border-radius: 32px;
+    box-shadow: var(--float);
+    @starting-style { translate: 0 20px; scale: 0.97; opacity: 0; }
+  }
+  .again__cover { width: 116px; margin: -34px 0 0 30px; }
+  .again__head { min-height: 104px; padding-left: 146px; }
+  .again__title { font-size: 2.75rem; &[data-size="m"] { font-size: 2.125rem; } &[data-size="s"] { font-size: 1.625rem; } }
+  .again__ask { font-size: 1.0625rem; }
+  .again__stage { margin-top: 18px; }
+
+  .again__paths { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .path { padding: 26px; }
+  .path__day { font-size: 5rem; .path > & { margin-bottom: 22px; } }
+  .path__name { font-size: 1.3125rem; }
+
+  .again__date {
+    grid-template: "when calendar" 1fr "actions calendar" auto / minmax(0, 1fr) 344px;
+    gap: 0 12px;
+    & .calendar { grid-area: calendar; padding: 14px; }
+  }
+  .again__when { grid-area: when; display: block; padding: 26px 0 0 26px; & .path__day { margin: 14px 0 8px -2px; font-size: 5rem; } & .latest { margin: 0; } }
+  .again__actions { grid-area: actions; padding: 0 0 26px 26px; & .btn { flex: none; } }
+}
+
+/* Teléfono apaisado y ventanas muy bajas */
+@media (width >= 700px) and (height < 600px) {
+  .again__body { padding: 32px 16px 12px; }
+  .again__card { padding: 16px 20px 20px; }
+  .again__cover { width: 74px; margin: -20px 0 0 24px; }
+  .again__head { min-height: 58px; padding-left: 96px; }
+  .again__title, .again__title:is([data-size="m"], [data-size="s"]) { font-size: 1.5rem; }
+  .again__stage { margin-top: 10px; }
+  .path { padding: 18px; }
+  .again .path__day { margin-bottom: 8px; font-size: 3rem; }
+  .again__when { padding: 18px 0 0 18px; }
+  .again__actions { padding: 0 0 18px 18px; }
+  .again__date {
+    & .calendar { padding: 6px 12px; }
+    & .calendar__head, & .calendar__foot { margin: 0; }
+    & .calendar__grid { grid-template-rows: 20px repeat(6, 30px); &.is-months { grid-template-rows: repeat(4, 50px); } }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .again__card { transition: opacity 260ms ease; @starting-style { translate: none; scale: none; opacity: 0; } }
+  .path, .path:active { scale: none; }
+  .again__paths + .again__date, .is-dated .again__paths + .again__date { clip-path: none; transition: opacity 200ms ease, visibility 200ms; }
+}
